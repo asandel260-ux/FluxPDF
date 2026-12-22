@@ -147,10 +147,17 @@ class FluxDocumentRepository(
         collectionTag: String,
         isBuiltIn: Boolean,
     ): DocumentEntity {
+        // A locked PDF is still imported; the reader asks for the password when it is opened.
+        var locked = false
         val pageCount = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
-            PdfRenderer(pfd).use { it.pageCount }
+            try {
+                PdfRenderer(pfd).use { it.pageCount }
+            } catch (_: SecurityException) {
+                locked = true
+                1
+            }
         }
-        val parsedMeta = runCatching {
+        val parsedMeta = if (locked) null else runCatching {
             FluxPdfBinaryParser.open(file).use { it.metadata }
         }.getOrNull()
 

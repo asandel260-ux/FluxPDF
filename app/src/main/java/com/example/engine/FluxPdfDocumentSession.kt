@@ -5,7 +5,9 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.RectF
+import android.graphics.pdf.LoadParams
 import android.graphics.pdf.PdfRenderer
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -104,17 +106,22 @@ class FluxPdfDocumentSession private constructor(
             file: File,
             bitmapCache: FluxBitmapCache,
             hardwareProfile: HardwareProfile,
+            password: String? = null,
         ): FluxPdfDocumentSession = withContext(Dispatchers.IO) {
             val startNanos = System.nanoTime()
             val pfd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
             val renderer = try {
-                PdfRenderer(pfd)
+                if (password != null && Build.VERSION.SDK_INT >= 35) {
+                    PdfRenderer(pfd, LoadParams.Builder().setPassword(password).build())
+                } else {
+                    PdfRenderer(pfd)
+                }
             } catch (e: Throwable) {
                 pfd.close()
                 throw e
             }
-            val parser = runCatching { FluxPdfBinaryParser.open(file) }.getOrNull()
-            val rustHandle = if (FluxNativeBridge.isRustLibraryLoaded) {
+            val parser = if (password != null) null else runCatching { FluxPdfBinaryParser.open(file) }.getOrNull()
+            val rustHandle = if (password == null && FluxNativeBridge.isRustLibraryLoaded) {
                 runCatching { FluxNativeBridge.nativeOpenDocument(file.absolutePath) }.getOrDefault(-1L)
             } else {
                 -1L

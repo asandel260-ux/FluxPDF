@@ -225,6 +225,30 @@ fun ReaderScreen(
                 }
             }
 
+            is ReaderLoadState.Locked -> {
+                var password by remember { mutableStateOf("") }
+                Column(
+                    modifier = Modifier.align(Alignment.Center).padding(28.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Text(
+                        if (load.wrongPassword) "That password didn’t work. Try again." else "This PDF needs a password.",
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                    androidx.compose.material3.OutlinedTextField(
+                        value = password,
+                        onValueChange = { password = it },
+                        label = { Text("Password") },
+                        singleLine = true,
+                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    )
+                    androidx.compose.material3.Button(
+                        onClick = { viewModel.unlock(password) },
+                        enabled = password.isNotEmpty(),
+                    ) { Text("Open PDF") }
+                }
+            }
             is ReaderLoadState.Error -> {
                 Column(
                     modifier = Modifier

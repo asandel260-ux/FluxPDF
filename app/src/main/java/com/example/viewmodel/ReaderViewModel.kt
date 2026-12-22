@@ -49,6 +49,7 @@ enum class ActiveAnnotationTool(val label: String) {
 sealed interface ReaderLoadState {
     data object Loading : ReaderLoadState
     data class Error(val message: String) : ReaderLoadState
+    data class Locked(val wrongPassword: Boolean) : ReaderLoadState
     data class Ready(
         val document: DocumentEntity,
         val session: FluxPdfDocumentSession,
@@ -126,7 +127,9 @@ class ReaderViewModel(
         startTelemetryPolling()
     }
 
-    private fun openDocument() {
+    fun unlock(password: String) = openDocument(password)
+
+    private fun openDocument(password: String? = null) {
         viewModelScope.launch {
             _uiState.update { it.copy(loadState = ReaderLoadState.Loading) }
             val doc = repo.getDocumentById(documentId)
@@ -149,6 +152,7 @@ class ReaderViewModel(
                     file = file,
                     bitmapCache = container.bitmapCache,
                     hardwareProfile = hw,
+                    password = password,
                 )
             }.onSuccess { session ->
                 activeSession?.close()
@@ -168,6 +172,10 @@ class ReaderViewModel(
                 loadReflowTextForPage(resumePage)
                 repo.updateReadingPosition(doc.id, resumePage)
             }.onFailure { err ->
+                if (err is SecurityException && android.os.Build.VERSION.SDK_INT >= 35) {
+                    _uiState.update { it.copy(loadState = ReaderLoadState.Locked(password != null)) }
+                    return@onFailure
+                }
                 _uiState.update {
                     it.copy(
                         loadState = ReaderLoadState.Error(
