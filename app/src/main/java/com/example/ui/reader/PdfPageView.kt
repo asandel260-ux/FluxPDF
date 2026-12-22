@@ -156,7 +156,7 @@ fun PdfPageSurface(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .aspectRatio(effectiveAspect)
+            .aspectRatio(pageBitmap?.let { it.width.toFloat() / it.height } ?: effectiveAspect)
             .shadow(elevation = 4.dp, shape = RoundedCornerShape(4.dp))
             .clip(RoundedCornerShape(4.dp))
             .background(if (readingColorMode == ReadingColorMode.ORIGINAL) Color.White else Color(0xFF1A1C22)),

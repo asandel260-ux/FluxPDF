@@ -79,7 +79,12 @@ class FluxPdfBinaryParser private constructor(
             val length = channel.size().coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
             val mapped = channel.map(FileChannel.MapMode.READ_ONLY, 0, length.toLong())
             val parser = FluxPdfBinaryParser(raf, mapped, length)
-            parser.parseStructure(file.length(), startNanos)
+            try {
+                parser.parseStructure(file.length(), startNanos)
+            } catch (e: Throwable) {
+                raf.close()
+                throw e
+            }
             return parser
         }
     }
@@ -758,14 +763,20 @@ class FluxPdfBinaryParser private constructor(
 
     private fun readRawObjectBytesAt(offset: Int): ByteArray? {
         if (offset < 0 || offset >= fileLength) return null
-        val maxRead = min(1024 * 1024, fileLength - offset)
-        val window = ByteArray(maxRead)
-        synchronized(buffer) {
-            buffer.position(offset)
-            buffer.get(window, 0, maxRead)
+        // Most objects are tiny: read 4 KB first and grow only when "endobj" is not in the window.
+        val limit = min(16 * 1024 * 1024, fileLength - offset)
+        var size = min(4096, limit)
+        while (true) {
+            val window = ByteArray(size)
+            synchronized(buffer) {
+                buffer.position(offset)
+                buffer.get(window, 0, size)
+            }
+            val endIdx = findSubArray(window, END_OBJ_BYTES)
+            if (endIdx > 0) return window.copyOfRange(0, endIdx)
+            if (size >= limit) return window
+            size = min(size * 4, limit)
         }
-        val endIdx = findSubArray(window, END_OBJ_BYTES)
-        return if (endIdx > 0) window.copyOfRange(0, endIdx) else window
     }
 
     private fun extractDictHeader(rawObj: ByteArray): String {

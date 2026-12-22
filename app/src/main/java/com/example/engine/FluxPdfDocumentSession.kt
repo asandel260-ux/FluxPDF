@@ -77,6 +77,8 @@ class FluxPdfDocumentSession private constructor(
     private val cropBoundsCache = ConcurrentHashMap<Int, RectF>()
 
     val pageCount: Int = renderer.pageCount
+    @Volatile private var lastRenderWidth = 0
+    @Volatile private var lastRenderCropped = false
 
     val structureMetadata: PdfStructureMetadata = parser?.metadata ?: PdfStructureMetadata(
         pdfVersion = "1.7",
@@ -174,6 +176,10 @@ class FluxPdfDocumentSession private constructor(
             widthPx = if (cropNormalizedRect == null) bucketWidth else -bucketWidth,
             isPreview = isPreview,
         )
+        if (!isPreview) {
+            lastRenderWidth = requestedWidthPx
+            lastRenderCropped = cropNormalizedRect != null
+        }
         bitmapCache.get(cacheKey)?.let { return it }
 
         return withContext(renderDispatcher) {
@@ -291,7 +297,14 @@ class FluxPdfDocumentSession private constructor(
         }
         for (page in order) {
             if (closed.get()) break
-            renderPage(page, viewportWidthPx, isPreview = false)
+            // Match what the page view will request, or the prefetched bitmap is never reused.
+            val crop = if (lastRenderCropped) {
+                detectContentBounds(page).takeIf { it.width() < 0.94f || it.height() < 0.94f }
+            } else {
+                null
+            }
+            val width = lastRenderWidth.takeIf { it > 0 } ?: viewportWidthPx
+            renderPage(page, width, cropNormalizedRect = crop)
         }
     }
 
@@ -392,7 +405,8 @@ class FluxPdfDocumentSession private constructor(
                 val cropW = (crop.width().coerceIn(0.05f, 1f)) * pageW
                 val cropH = (crop.height().coerceIn(0.05f, 1f)) * pageH
 
-                val outW = targetWidth.coerceAtLeast(64)
+                val maxW = if (explicitHeight == null) (3200 * cropW / cropH).toInt() else Int.MAX_VALUE
+                val outW = targetWidth.coerceAtMost(maxW).coerceAtLeast(64)
                 val outH = explicitHeight ?: (outW * (cropH / cropW)).roundToInt().coerceIn(64, 3200)
 
                 val bmp = Bitmap.createBitmap(outW, outH, hardwareProfile.bitmapConfig)

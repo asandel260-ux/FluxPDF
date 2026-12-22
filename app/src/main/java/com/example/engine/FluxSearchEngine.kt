@@ -73,7 +73,6 @@ object FluxSearchEngine {
             null
         }
 
-        val needle = if (options.caseSensitive) trimmed else trimmed.lowercase()
         val hits = ArrayList<SearchHit>(64)
         var lastEmitCount = 0
 
@@ -84,27 +83,20 @@ object FluxSearchEngine {
                 if (compiledRegex != null) {
                     for (m in compiledRegex.findAll(text)) {
                         if (m.range.isEmpty()) continue
+                        if (options.wholeWord && !isWholeWord(text, m.range.first, m.range.last + 1)) continue
                         hits.add(buildHit(page, text, m.range.first, m.range.last + 1))
                         if (hits.size >= maxHits) break
                     }
                 } else {
-                    val haystack = if (options.caseSensitive) text else text.lowercase()
                     var from = 0
-                    while (from < haystack.length && hits.size < maxHits) {
-                        val idx = haystack.indexOf(needle, from)
+                    while (hits.size < maxHits) {
+                        val idx = text.indexOf(trimmed, from, ignoreCase = !options.caseSensitive)
                         if (idx < 0) break
-                        val end = idx + needle.length
-                        val validWord = if (options.wholeWord) {
-                            val leftOk = idx == 0 || !haystack[idx - 1].isLetterOrDigit()
-                            val rightOk = end >= haystack.length || !haystack[end].isLetterOrDigit()
-                            leftOk && rightOk
-                        } else {
-                            true
-                        }
-                        if (validWord) {
+                        val end = idx + trimmed.length
+                        if (!options.wholeWord || isWholeWord(text, idx, end)) {
                             hits.add(buildHit(page, text, idx, end))
                         }
-                        from = end.coerceAtLeast(from + 1)
+                        from = end
                     }
                 }
             }
@@ -139,6 +131,10 @@ object FluxSearchEngine {
             ),
         )
     }.flowOn(Dispatchers.Default)
+
+    private fun isWholeWord(text: String, start: Int, end: Int) =
+        (start == 0 || !text[start - 1].isLetterOrDigit()) &&
+            (end >= text.length || !text[end].isLetterOrDigit())
 
     private fun buildHit(pageIndex: Int, text: String, start: Int, end: Int): SearchHit {
         val snipStart = (start - 42).coerceAtLeast(0)
