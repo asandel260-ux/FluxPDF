@@ -215,7 +215,7 @@ private fun FluxPdfRootApp(
                                 containerColor = MaterialTheme.colorScheme.primary,
                                 contentColor = MaterialTheme.colorScheme.onPrimary,
                                 icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                                text = { Text("Open PDF") },
+                                text = { Text("Add PDF") },
                                 modifier = Modifier.testTag("open_pdf_fab"),
                             )
                         }
@@ -225,7 +225,7 @@ private fun FluxPdfRootApp(
                             NavigationBar(
                                 containerColor = MaterialTheme.colorScheme.surface,
                             ) {
-                                HomeTab.entries.forEach { tab ->
+                                HomeTab.entries.filter { it != HomeTab.ENGINE }.forEach { tab ->
                                     val selected = currentTab == tab
                                     NavigationBarItem(
                                         selected = selected,
@@ -254,7 +254,7 @@ private fun FluxPdfRootApp(
                                 containerColor = MaterialTheme.colorScheme.surface,
                                 modifier = Modifier.fillMaxHeight(),
                             ) {
-                                HomeTab.entries.forEach { tab ->
+                                HomeTab.entries.filter { it != HomeTab.ENGINE }.forEach { tab ->
                                     val selected = currentTab == tab
                                     NavigationRailItem(
                                         selected = selected,
