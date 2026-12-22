@@ -808,15 +808,17 @@ fun ReaderScreen(
                 ) {
                     Surface(
                         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-                        tonalElevation = 6.dp,
-                        shadowElevation = 8.dp,
-                        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
-                        modifier = Modifier.fillMaxWidth(),
+                        shadowElevation = 12.dp,
+                        shape = RoundedCornerShape(28.dp),
+                        modifier = Modifier
+                            .navigationBarsPadding()
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                            .widthIn(max = 640.dp)
+                            .fillMaxWidth(),
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .navigationBarsPadding()
                                 .padding(horizontal = 16.dp, vertical = 10.dp),
                         ) {
                             // Expandable Annotation Toolbar Strip
@@ -893,6 +895,7 @@ fun ReaderScreen(
 
                             // Precision Page Scrubber Row
                             if (session.pageCount > 1) {
+                                var scrub by remember { mutableStateOf<Float?>(null) }
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically,
@@ -904,7 +907,7 @@ fun ReaderScreen(
                                         modifier = Modifier.testTag("reader_page_counter"),
                                     ) {
                                         Text(
-                                            text = "${uiState.currentPageIndex + 1} / ${session.pageCount}",
+                                            text = "${(scrub?.roundToInt() ?: uiState.currentPageIndex) + 1} of ${session.pageCount}",
                                             style = MaterialTheme.typography.labelMedium,
                                             color = MaterialTheme.colorScheme.onSurface,
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -912,9 +915,11 @@ fun ReaderScreen(
                                     }
                                     Spacer(Modifier.width(10.dp))
                                     Slider(
-                                        value = uiState.currentPageIndex.toFloat(),
-                                        onValueChange = { target ->
-                                            viewModel.jumpToPage(target.roundToInt(), recordHistory = false)
+                                        value = scrub ?: uiState.currentPageIndex.toFloat(),
+                                        onValueChange = { scrub = it },
+                                        onValueChangeFinished = {
+                                            scrub?.let { viewModel.jumpToPage(it.roundToInt(), recordHistory = true) }
+                                            scrub = null
                                         },
                                         valueRange = 0f..(session.pageCount - 1).coerceAtLeast(1).toFloat(),
                                         colors = SliderDefaults.colors(
@@ -1097,7 +1102,8 @@ private fun BottomToolAction(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(50))
+            .background(if (active) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp)
             .testTag(testTag),

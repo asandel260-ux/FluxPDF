@@ -121,6 +121,7 @@ fun LibraryScreen(
 ) {
     var menuFor by remember { mutableStateOf<DocumentEntity?>(null) }
     var tagFor by remember { mutableStateOf<DocumentEntity?>(null) }
+    var deleting by remember { mutableStateOf<DocumentEntity?>(null) }
     var sortOpen by remember { mutableStateOf(false) }
     val serif = EditorialSerifFamily
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
@@ -230,10 +231,20 @@ fun LibraryScreen(
                 DropdownMenu(menuFor?.id == doc.id, { menuFor = null }) {
                     DropdownMenuItem({ Text(if (doc.isPinned) "Unpin" else "Pin") }, { menuFor = null; onTogglePin(doc) })
                     DropdownMenuItem({ Text("Set collection") }, { menuFor = null; tagFor = doc })
-                    DropdownMenuItem({ Text("Delete from library") }, { menuFor = null; onDeleteDocument(doc) })
+                    DropdownMenuItem({ Text("Delete from library") }, { menuFor = null; deleting = doc })
                 }
             }
         }
+    }
+
+    deleting?.let { doc ->
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text("Delete from library?") },
+            text = { Text("“${doc.title}” and its notes and bookmarks will be removed from FluxPDF.") },
+            confirmButton = { TextButton({ onDeleteDocument(doc); deleting = null }) { Text("Delete") } },
+            dismissButton = { TextButton({ deleting = null }) { Text("Cancel") } },
+        )
     }
 
     tagFor?.let { doc ->
