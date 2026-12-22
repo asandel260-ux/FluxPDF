@@ -75,10 +75,6 @@ class FluxDocumentRepository(
             } else {
                 val id = documentDao.insert(entity)
                 entity.copy(id = id)
-            } catch (e: Throwable) {
-                destFile.delete() // don't leave unreadable copies behind
-                throw e
-            }
             }
         }
 
@@ -124,6 +120,10 @@ class FluxDocumentRepository(
             )
             val id = documentDao.insert(entity)
             entity.copy(id = id)
+            } catch (e: Throwable) {
+                destFile.delete() // don't leave unreadable copies behind
+                throw e
+            }
         }
     }
 
