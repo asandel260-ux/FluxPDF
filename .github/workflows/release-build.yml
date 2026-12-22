@@ -136,7 +136,7 @@ jobs:
       - name: Run JVM Unit Tests
         run: |
           set -o pipefail
-          gradle :app:testDebugUnitTest --tests "com.example.FluxPdfEngineTest" --no-daemon 2>&1 | tee test.log || { grep -E "^e:|FAILED|Exception|went wrong|^> " test.log | head -9 | sed "s/^/::error::/"; exit 1; }
+          gradle :app:testDebugUnitTest --tests "com.example.FluxPdfEngineTest" --no-daemon 2>&1 | tee test.log || { grep -E -A4 "^e:|FAILED|error:|went wrong" test.log | grep -v "^> Task" | head -9 | sed "s/^/::error::/"; exit 1; }
 
       - name: Build Signed Release APK & AAB
         run: gradle :app:assembleRelease :app:bundleRelease --no-daemon --stacktrace
