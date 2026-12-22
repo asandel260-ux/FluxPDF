@@ -105,6 +105,15 @@ class FluxDocumentRepository(
                 }
             }
 
+            // Re-opening the same file from another app must not add a second copy.
+            val existing = docsDir.listFiles()
+                ?.filter { it != destFile && it.length() == destFile.length() && sameContent(it, destFile) }
+                ?.firstNotNullOfOrNull { documentDao.findByPath(it.absolutePath) }
+            if (existing != null) {
+                destFile.delete()
+                return@runCatching existing
+            }
+
             // Verify PDF can actually be opened by native PDFium before indexing
             val entity = inspectAndBuildEntity(
                 file = destFile,
@@ -117,6 +126,19 @@ class FluxDocumentRepository(
             entity.copy(id = id)
         }
     }
+
+    private fun sameContent(a: File, b: File): Boolean =
+        a.inputStream().buffered().use { x ->
+            b.inputStream().buffered().use { y ->
+                var p: Int
+                var q: Int
+                do {
+                    p = x.read()
+                    q = y.read()
+                } while (p == q && p != -1)
+                p == q
+            }
+        }
 
     private fun inspectAndBuildEntity(
         file: File,

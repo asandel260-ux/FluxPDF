@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface DocumentDao {
+    @Query("SELECT * FROM documents WHERE localFilePath = :path LIMIT 1")
+    suspend fun findByPath(path: String): DocumentEntity?
     @Query("SELECT * FROM documents ORDER BY isPinned DESC, lastOpenedAt DESC")
     fun observeAllDocuments(): Flow<List<DocumentEntity>>
 
