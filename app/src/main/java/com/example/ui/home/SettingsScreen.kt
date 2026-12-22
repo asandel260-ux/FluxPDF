@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.AppThemeMode
 import com.example.data.ReaderPreferences
 import com.example.data.ReadingColorMode
@@ -62,36 +63,19 @@ fun SettingsScreen(
         modifier = modifier.fillMaxSize(),
     ) {
         item {
-            Column {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .width(20.dp)
-                            .height(3.dp)
-                            .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(2.dp)),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = "CONFIGURATION",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = "Preferences",
-                    style = MaterialTheme.typography.displayMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-            }
+            Text(
+                text = "Settings",
+                fontFamily = com.example.ui.theme.EditorialSerifFamily,
+                fontSize = 44.sp,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
         }
 
         // Visual & Optical Mode Section
         item {
-            SettingsSectionCard(title = "APPEARANCE & OPTICAL PIPELINE") {
+            SettingsSectionCard(title = "Appearance") {
                 Text(
-                    text = "Interface Theme",
+                    text = "Theme",
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -115,7 +99,7 @@ fun SettingsScreen(
                 Spacer(Modifier.height(14.dp))
 
                 Text(
-                    text = "Default Reading Optical Theme",
+                    text = "Page colour",
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -137,7 +121,7 @@ fun SettingsScreen(
 
         // Reading Physics & Accessibility
         item {
-            SettingsSectionCard(title = "READING PHYSICS & ACCESSIBILITY") {
+            SettingsSectionCard(title = "Reading") {
                 Text(
                     text = "Default Page Layout",
                     style = MaterialTheme.typography.titleSmall,
@@ -209,7 +193,7 @@ fun SettingsScreen(
 
         // Engine Performance & Cache
         item {
-            SettingsSectionCard(title = "ENGINE & RESOURCE BUDGET") {
+            SettingsSectionCard(title = "Engine & resource budget") {
                 Text(
                     text = "Hardware Scaling Tier",
                     style = MaterialTheme.typography.titleSmall,
@@ -278,21 +262,16 @@ private fun SettingsSectionCard(
     title: String,
     content: @Composable () -> Unit,
 ) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Spacer(Modifier.height(12.dp))
-            content()
-        }
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Spacer(Modifier.height(20.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Spacer(Modifier.height(16.dp))
+        content()
     }
 }
 
