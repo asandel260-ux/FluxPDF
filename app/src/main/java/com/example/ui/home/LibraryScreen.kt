@@ -1,6 +1,10 @@
 package com.example.ui.home
 
 import android.graphics.Bitmap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -264,12 +268,29 @@ private fun Cover(doc: DocumentEntity, repository: FluxDocumentRepository, modif
     val bitmap by produceState<android.graphics.Bitmap?>(null, doc.id) {
         value = repository.renderCoverThumbnail(doc)
     }
+    val ribbon = androidx.compose.ui.graphics.Color(0xFFF2B33D)
     Box(
         modifier
             .aspectRatio(0.72f)
             .shadow(8.dp, RoundedCornerShape(6.dp))
             .clip(RoundedCornerShape(6.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .drawWithContent {
+                drawContent()
+                if (doc.progressFraction > 0f && doc.lastPageIndex > 0) {
+                    val h = 4.dp.toPx()
+                    drawRect(ribbon, Offset(0f, size.height - h), Size(size.width * doc.progressFraction.coerceIn(0f, 1f), h))
+                }
+                if (doc.isPinned) {
+                    val w = size.width * 0.14f
+                    val x = size.width - w * 1.8f
+                    val tail = Path().apply {
+                        moveTo(x, 0f); lineTo(x + w, 0f); lineTo(x + w, w * 2.2f)
+                        lineTo(x + w / 2f, w * 1.7f); lineTo(x, w * 2.2f); close()
+                    }
+                    drawPath(tail, ribbon)
+                }
+            },
         contentAlignment = Alignment.Center,
     ) {
         val page = bitmap

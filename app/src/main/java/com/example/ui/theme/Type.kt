@@ -51,7 +51,7 @@ val FluxTypography = Typography(
         letterSpacing = (-0.2).sp,
     ),
     headlineMedium = TextStyle(
-        fontFamily = PrecisionSansFamily,
+        fontFamily = EditorialSerifFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 20.sp,
         lineHeight = 26.sp,
@@ -103,14 +103,14 @@ val FluxTypography = Typography(
         letterSpacing = 0.2.sp,
     ),
     labelMedium = TextStyle(
-        fontFamily = TechnicalMonoFamily,
+        fontFamily = PrecisionSansFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 11.sp,
         lineHeight = 15.sp,
         letterSpacing = 0.4.sp,
     ),
     labelSmall = TextStyle(
-        fontFamily = TechnicalMonoFamily,
+        fontFamily = PrecisionSansFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 10.sp,
         lineHeight = 14.sp,

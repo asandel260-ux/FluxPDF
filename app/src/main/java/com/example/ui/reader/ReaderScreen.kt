@@ -654,15 +654,17 @@ fun ReaderScreen(
                     Column {
                         Surface(
                             color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
-                            tonalElevation = 4.dp,
-                            shadowElevation = 4.dp,
-                            modifier = Modifier.fillMaxWidth(),
+                            shadowElevation = 12.dp,
+                            shape = RoundedCornerShape(28.dp),
+                            modifier = Modifier
+                                .statusBarsPadding()
+                                .padding(horizontal = 12.dp, vertical = 8.dp)
+                                .fillMaxWidth(),
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .statusBarsPadding()
-                                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                                    .padding(horizontal = 6.dp, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 IconButton(
