@@ -134,7 +134,9 @@ jobs:
           fi
 
       - name: Run JVM Unit Tests
-        run: gradle :app:testDebugUnitTest --tests "com.example.FluxPdfEngineTest" --no-daemon
+        run: |
+          set -o pipefail
+          gradle :app:testDebugUnitTest --tests "com.example.FluxPdfEngineTest" --no-daemon 2>&1 | tee test.log || { grep -E "^e:|FAILED|Exception|went wrong|^> " test.log | head -9 | sed "s/^/::error::/"; exit 1; }
 
       - name: Build Signed Release APK & AAB
         run: gradle :app:assembleRelease :app:bundleRelease --no-daemon --stacktrace
