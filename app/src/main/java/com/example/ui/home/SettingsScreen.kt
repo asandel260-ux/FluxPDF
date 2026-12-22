@@ -193,7 +193,7 @@ fun SettingsScreen(
 
         // Engine Performance & Cache
         item {
-            SettingsSectionCard(title = "Engine & resource budget") {
+            SettingsSectionCard(title = "Performance and storage") {
                 Text(
                     text = "Hardware Scaling Tier",
                     style = MaterialTheme.typography.titleSmall,
