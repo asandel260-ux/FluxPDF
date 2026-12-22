@@ -71,7 +71,9 @@ jobs:
           workspaces: "rust/fluxpdf-engine -> target"
 
       - name: Install cargo-ndk
-        uses: taiki-e/install-action@cargo-ndk
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk
 
       - name: Run Rust Engine Unit Tests
         working-directory: rust/fluxpdf-engine
