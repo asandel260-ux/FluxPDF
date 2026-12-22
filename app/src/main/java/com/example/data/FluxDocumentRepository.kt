@@ -75,6 +75,10 @@ class FluxDocumentRepository(
             } else {
                 val id = documentDao.insert(entity)
                 entity.copy(id = id)
+            } catch (e: Throwable) {
+                destFile.delete() // don't leave unreadable copies behind
+                throw e
+            }
             }
         }
 
@@ -92,6 +96,7 @@ class FluxDocumentRepository(
             val docsDir = File(context.filesDir, "documents").apply { mkdirs() }
             val destFile = uniqueDestinationFile(docsDir, safeName)
 
+            try {
             val input = context.contentResolver.openInputStream(uri)
                 ?: throw IllegalStateException("Unable to open PDF stream")
             input.use { src ->

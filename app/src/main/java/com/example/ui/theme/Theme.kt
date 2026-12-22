@@ -11,10 +11,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 private val FluxLightColorScheme = lightColorScheme(
-    primary = VermilionLight,
+    primary = AccentLight,
     onPrimary = Color.White,
-    primaryContainer = VermilionContainerLight,
-    onPrimaryContainer = OnVermilionContainerLight,
+    primaryContainer = AccentContainerLight,
+    onPrimaryContainer = OnAccentContainerLight,
     secondary = SlateAccentLight,
     onSecondary = Color.White,
     secondaryContainer = SlateContainerLight,
@@ -39,10 +39,10 @@ private val FluxLightColorScheme = lightColorScheme(
 )
 
 private val FluxDarkColorScheme = darkColorScheme(
-    primary = VermilionDark,
-    onPrimary = Color(0xFF280803),
-    primaryContainer = VermilionContainerDark,
-    onPrimaryContainer = OnVermilionContainerDark,
+    primary = AccentDark,
+    onPrimary = Color(0xFF0A1A5C),
+    primaryContainer = AccentContainerDark,
+    onPrimaryContainer = OnAccentContainerDark,
     secondary = SlateAccentDark,
     onSecondary = Color(0xFF0A1D29),
     secondaryContainer = SlateContainerDark,

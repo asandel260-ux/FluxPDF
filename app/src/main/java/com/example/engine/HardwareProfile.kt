@@ -7,7 +7,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 enum class HardwareTier(val label: String, val tagline: String) {
-    CONSTRAINED("Constrained", "Low-RAM safeguard • RGB_565 • Compact cache"),
+    CONSTRAINED("Constrained", "Low-RAM safeguard • Compact cache"),
     BALANCED("Balanced", "Adaptive hybrid • ARGB_8888 • 2-page prefetch"),
     PERFORMANCE("Performance", "Full headroom • High-DPI tiles • 3-page prefetch"),
 }
@@ -78,7 +78,7 @@ data class HardwareProfile(
                     maxHeapMb = maxHeapMb,
                     cpuCores = cores,
                     cacheBudgetBytes = finalBudget,
-                    bitmapConfig = Bitmap.Config.RGB_565,
+                    bitmapConfig = Bitmap.Config.ARGB_8888,
                     maxPageRenderWidthPx = 1080,
                     maxTileRenderWidthPx = 1280,
                     prefetchRadius = 1,

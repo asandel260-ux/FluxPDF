@@ -116,6 +116,7 @@ class ReaderViewModel(
     private var searchJob: Job? = null
     private var savePositionJob: Job? = null
     private var prefetchJob: Job? = null
+    private var reflowJob: Job? = null
     private var lastScrollDirection: Int = 1
 
     init {
@@ -296,7 +297,8 @@ class ReaderViewModel(
 
     private fun loadReflowTextForPage(pageIndex: Int) {
         val session = activeSession ?: return
-        viewModelScope.launch {
+        reflowJob?.cancel()
+        reflowJob = viewModelScope.launch {
             val extracted = withContext(Dispatchers.Default) {
                 session.extractPageText(pageIndex)
             }

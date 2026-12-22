@@ -219,7 +219,7 @@ fun PdfPageSurface(
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
-                .pointerInput(activeTool, pageIndex) {
+                .pointerInput(activeTool, pageIndex, autoCropMargins) {
                     if (activeTool == ActiveAnnotationTool.NONE) {
                         detectTapGestures(
                             onTap = { onTapPage() },
@@ -230,12 +230,12 @@ fun PdfPageSurface(
                             onTap = { offset ->
                                 val nx = (offset.x / size.width.coerceAtLeast(1)).coerceIn(0.03f, 0.97f)
                                 val ny = (offset.y / size.height.coerceAtLeast(1)).coerceIn(0.03f, 0.97f)
-                                onRequestStickyNoteAt(NormalizedPoint(nx, ny))
+                                onRequestStickyNoteAt(NormalizedPoint(nx, ny).toPage(cropRect))
                             },
                         )
                     }
                 }
-                .pointerInput(activeTool, pageIndex, selectedInkColorArgb) {
+                .pointerInput(activeTool, pageIndex, selectedInkColorArgb, autoCropMargins) {
                     if (activeTool == ActiveAnnotationTool.HIGHLIGHT ||
                         activeTool == ActiveAnnotationTool.UNDERLINE ||
                         activeTool == ActiveAnnotationTool.INK
@@ -275,7 +275,7 @@ fun PdfPageSurface(
                                         ActiveAnnotationTool.UNDERLINE -> AnnotationType.UNDERLINE
                                         else -> AnnotationType.INK
                                     }
-                                    onCommitStroke(type, draftPoints.toList())
+                                    onCommitStroke(type, draftPoints.map { it.toPage(cropRect) })
                                 }
                                 draftPoints.clear()
                             },
@@ -289,7 +289,7 @@ fun PdfPageSurface(
 
             // Draw saved stroke annotations
             for (ann in annotations) {
-                val pts = ann.decodePoints()
+                val pts = ann.decodePoints().map { it.toView(cropRect) }
                 if (pts.size < 2) continue
                 val color = Color(ann.colorArgb.toInt())
                 when (ann.annotationType()) {
@@ -375,7 +375,7 @@ fun PdfPageSurface(
         val boxW = with(density) { maxWidth.toPx() }
         val boxH = with(density) { maxHeight.toPx() }
         for (note in stickyNotes) {
-            val pt = note.decodePoints().firstOrNull() ?: continue
+            val pt = note.decodePoints().firstOrNull()?.toView(cropRect) ?: continue
             val pinHalf = with(density) { 16.dp.toPx() }
             Surface(
                 shape = CircleShape,
@@ -404,3 +404,10 @@ fun PdfPageSurface(
         }
     }
 }
+
+// Annotations are stored relative to the full page; the screen may show a cropped part of it.
+private fun NormalizedPoint.toPage(c: RectF?) =
+    if (c == null) this else NormalizedPoint(c.left + x * c.width(), c.top + y * c.height())
+
+private fun NormalizedPoint.toView(c: RectF?) =
+    if (c == null) this else NormalizedPoint((x - c.left) / c.width(), (y - c.top) / c.height())

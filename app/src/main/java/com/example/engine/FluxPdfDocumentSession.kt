@@ -105,7 +105,12 @@ class FluxPdfDocumentSession private constructor(
         ): FluxPdfDocumentSession = withContext(Dispatchers.IO) {
             val startNanos = System.nanoTime()
             val pfd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
-            val renderer = PdfRenderer(pfd)
+            val renderer = try {
+                PdfRenderer(pfd)
+            } catch (e: Throwable) {
+                pfd.close()
+                throw e
+            }
             val parser = runCatching { FluxPdfBinaryParser.open(file) }.getOrNull()
             val rustHandle = if (FluxNativeBridge.isRustLibraryLoaded) {
                 runCatching { FluxNativeBridge.nativeOpenDocument(file.absolutePath) }.getOrDefault(-1L)
