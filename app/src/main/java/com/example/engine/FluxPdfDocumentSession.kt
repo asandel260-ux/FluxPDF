@@ -9,6 +9,10 @@ import android.graphics.pdf.LoadParams
 import android.graphics.pdf.PdfRenderer
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import com.google.android.gms.tasks.Tasks
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -315,7 +319,32 @@ class FluxPdfDocumentSession private constructor(
         }
     }
 
-    fun extractPageText(pageIndex: Int): String {
+    private val ocrCache = ConcurrentHashMap<Int, String>()
+
+    /** Embedded text if the page has any, otherwise on-device OCR (Latin script). */
+    suspend fun extractPageText(pageIndex: Int): String {
+        embeddedPageText(pageIndex).takeIf { it.isNotBlank() }?.let { return it }
+        ocrCache[pageIndex]?.let { return it }
+        if (closed.get() || pageIndex !in 0 until pageCount) return ""
+        val bmp = withContext(renderDispatcher) { renderPageLocked(pageIndex, 1600) } ?: return ""
+        return withContext(Dispatchers.IO) {
+            try {
+                val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+                try {
+                    Tasks.await(recognizer.process(InputImage.fromBitmap(bmp, 0))).text
+                        .also { ocrCache[pageIndex] = it }
+                } finally {
+                    recognizer.close()
+                }
+            } catch (e: Exception) {
+                "" // not cached, so the page is retried next time
+            } finally {
+                bmp.recycle()
+            }
+        }
+    }
+
+    private fun embeddedPageText(pageIndex: Int): String {
         if (rustHandle > 0 && FluxNativeBridge.isRustLibraryLoaded) {
             val rustText = runCatching {
                 FluxNativeBridge.nativeExtractPageText(rustHandle, pageIndex)
@@ -355,7 +384,7 @@ class FluxPdfDocumentSession private constructor(
             val extractStart = System.nanoTime()
             val extractPages = min(pageCount, 60).coerceAtLeast(1)
             for (p in 0 until extractPages) {
-                extractPageText(p)
+                embeddedPageText(p)
             }
             val extractSec = ((System.nanoTime() - extractStart) / 1_000_000_000f).coerceAtLeast(0.0005f)
             val pagesPerSec = extractPages / extractSec
@@ -364,7 +393,7 @@ class FluxPdfDocumentSession private constructor(
             var hits = 0
             val lowerQ = sampleQuery.lowercase()
             for (p in 0 until pageCount) {
-                val txt = extractPageText(p).lowercase()
+                val txt = embeddedPageText(p).lowercase()
                 var idx = 0
                 while (true) {
                     val found = txt.indexOf(lowerQ, idx)
