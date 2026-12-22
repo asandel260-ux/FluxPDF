@@ -84,7 +84,7 @@ jobs:
         run: |
           mkdir -p ../../app/src/main/jniLibs
           cargo ndk \
-            -p 24 \
+            --platform 24 \
             -t armeabi-v7a \
             -t arm64-v8a \
             -t x86_64 \
