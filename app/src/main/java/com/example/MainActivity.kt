@@ -58,6 +58,9 @@ import com.example.viewmodel.LibraryEvent
 import com.example.viewmodel.LibraryViewModel
 import com.example.viewmodel.ReaderViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
 
 private enum class HomeTab(
     val label: String,
@@ -71,7 +74,7 @@ private enum class HomeTab(
 
 class MainActivity : ComponentActivity() {
 
-    private val incomingPdfUris = MutableSharedFlow<Uri>(extraBufferCapacity = 4)
+    private val incomingPdfUris = Channel<Uri>(Channel.UNLIMITED)
     private val volumeKeyStepEvents = MutableSharedFlow<Int>(extraBufferCapacity = 8)
     @Volatile private var readerActive: Boolean = false
     @Volatile private var volumeNavEnabled: Boolean = true
@@ -79,7 +82,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        extractPdfUri(intent)?.let { incomingPdfUris.tryEmit(it) }
+        if (savedInstanceState == null) extractPdfUri(intent)?.let { incomingPdfUris.trySend(it) }
 
         val app = application as FluxPdfApplication
         setContent {
@@ -97,7 +100,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        extractPdfUri(intent)?.let { incomingPdfUris.tryEmit(it) }
+        extractPdfUri(intent)?.let { incomingPdfUris.trySend(it) }
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -129,7 +132,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun FluxPdfRootApp(
     application: FluxPdfApplication,
-    incomingPdfUris: MutableSharedFlow<Uri>,
+    incomingPdfUris: Channel<Uri>,
     volumeKeyStepEvents: MutableSharedFlow<Int>,
     onReaderActiveChanged: (active: Boolean, volumeNav: Boolean) -> Unit,
 ) {
@@ -156,7 +159,7 @@ private fun FluxPdfRootApp(
 
     // Open PDFs launched via external ACTION_VIEW intents
     LaunchedEffect(incomingPdfUris) {
-        incomingPdfUris.collect { uri ->
+        incomingPdfUris.receiveAsFlow().collect { uri ->
             libraryViewModel.importPdfUri(uri, openImmediately = true)
         }
     }
@@ -165,7 +168,7 @@ private fun FluxPdfRootApp(
         libraryViewModel.events.collect { event ->
             when (event) {
                 is LibraryEvent.OpenDocument -> activeDocumentId = event.documentId
-                is LibraryEvent.ShowMessage -> snackbarHostState.showSnackbar(event.message)
+                is LibraryEvent.ShowMessage -> launch { snackbarHostState.showSnackbar(event.message) }
             }
         }
     }

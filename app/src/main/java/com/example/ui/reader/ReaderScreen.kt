@@ -13,7 +13,16 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.animation.core.animate
+import androidx.compose.foundation.gestures.ScrollableDefaults
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.runtime.key
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -139,6 +148,7 @@ fun ReaderScreen(
     // Zoom & pan state shared cleanly across the canvas
     var zoomScale by remember { mutableFloatStateOf(1f) }
     var panOffset by remember { mutableStateOf(Offset.Zero) }
+    var renderZoom by remember { mutableFloatStateOf(1f) }
 
     // Keep screen awake when toggled
     DisposableEffect(prefs.keepScreenOn) {
@@ -294,35 +304,76 @@ fun ReaderScreen(
                     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                         val density = LocalDensity.current
                         val viewportWidthPx = with(density) { maxWidth.toPx().roundToInt().coerceAtLeast(360) }
-                        val maxPanX = with(density) { maxWidth.toPx() * (zoomScale - 1f) * 0.55f }
-                        val maxPanY = with(density) { maxHeight.toPx() * (zoomScale - 1f) * 0.55f }
+                        val listState = key(prefs.scrollMode) {
+                            rememberLazyListState(initialFirstVisibleItemIndex = uiState.currentPageIndex)
+                        }
+                        val fling = ScrollableDefaults.flingBehavior()
 
-                        val zoomGestureModifier = if (uiState.activeTool == ActiveAnnotationTool.NONE) {
-                            Modifier.pointerInput(prefs.scrollMode, zoomScale > 1.05f) {
-                                detectTransformGestures { _, pan, zoom, _ ->
-                                    val newScale = (zoomScale * zoom).coerceIn(1f, 4.5f)
-                                    zoomScale = newScale
-                                    panOffset = if (newScale <= 1.02f) {
-                                        Offset.Zero
-                                    } else {
-                                        Offset(
-                                            x = (panOffset.x + pan.x).coerceIn(-maxPanX, maxPanX),
-                                            y = (panOffset.y + pan.y).coerceIn(-maxPanY, maxPanY),
-                                        )
+                        fun clampPan(p: Offset, w: Int, h: Int): Offset {
+                            val mx = w * (zoomScale - 1f) / 2f
+                            val my = h * (zoomScale - 1f) / 2f
+                            return Offset(p.x.coerceIn(-mx, mx), p.y.coerceIn(-my, my))
+                        }
+
+                        // Runs before the list and pager, so a pinch is never mistaken for a scroll.
+                        val zoomGestureModifier = Modifier.pointerInput(prefs.scrollMode, uiState.activeTool) {
+                            awaitEachGesture {
+                                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                val velocity = VelocityTracker()
+                                var travelled = Offset.Zero
+                                var pinched = false
+                                var panning = false
+                                do {
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    val fingers = event.changes.count { it.pressed }
+                                    val pan = event.calculatePan()
+                                    if (fingers >= 2) {
+                                        pinched = true
+                                        val old = zoomScale
+                                        zoomScale = (old * event.calculateZoom()).coerceIn(1f, 4.5f)
+                                        // keep the point between the fingers still
+                                        val centre = Offset(size.width / 2f, size.height / 2f)
+                                        val focus = event.calculateCentroid() - centre
+                                        if (focus.x.isFinite() && focus.y.isFinite()) {
+                                            val moved = focus - (focus - panOffset) * (zoomScale / old)
+                                            panOffset = clampPan(moved + pan, size.width, size.height)
+                                        }
+                                        event.changes.forEach { it.consume() }
+                                    } else if (fingers == 1 && zoomScale > 1.02f &&
+                                        uiState.activeTool == ActiveAnnotationTool.NONE
+                                    ) {
+                                        travelled += pan
+                                        if (pinched || panning || travelled.getDistance() > viewConfiguration.touchSlop) {
+                                            panning = true
+                                            val change = event.changes.first { it.pressed }
+                                            velocity.addPosition(change.uptimeMillis, change.position)
+                                            val before = panOffset
+                                            panOffset = clampPan(before + pan, size.width, size.height)
+                                            // past the edge of the zoomed view, keep scrolling the pages
+                                            val rest = pan.y - (panOffset.y - before.y)
+                                            if (prefs.scrollMode == ScrollMode.VERTICAL_CONTINUOUS) {
+                                                listState.dispatchRawDelta(-rest / zoomScale)
+                                            }
+                                            event.changes.forEach { it.consume() }
+                                        }
                                     }
+                                } while (event.changes.any { it.pressed })
+                                renderZoom = zoomScale
+                                if (panning && prefs.scrollMode == ScrollMode.VERTICAL_CONTINUOUS) {
+                                    val vy = -velocity.calculateVelocity().y / zoomScale
+                                    scope.launch { listState.scroll { with(fling) { performFling(vy) } } }
                                 }
                             }
-                        } else {
-                            Modifier
                         }
 
                         val toggleDoubleTapZoom: () -> Unit = {
-                            if (zoomScale > 1.15f) {
-                                zoomScale = 1f
-                                panOffset = Offset.Zero
-                            } else {
-                                zoomScale = 2.25f
-                                panOffset = Offset.Zero
+                            val target = if (zoomScale > 1.15f) 1f else 2.25f
+                            scope.launch {
+                                animate(zoomScale, target) { value, _ ->
+                                    zoomScale = value
+                                    panOffset = if (value <= 1.02f) Offset.Zero else panOffset
+                                }
+                                renderZoom = zoomScale
                             }
                         }
 
@@ -339,10 +390,6 @@ fun ReaderScreen(
                         ) {
                             when (prefs.scrollMode) {
                                 ScrollMode.VERTICAL_CONTINUOUS -> {
-                                    val listState = rememberLazyListState(
-                                        initialFirstVisibleItemIndex = uiState.currentPageIndex,
-                                    )
-
                                     LaunchedEffect(viewModel) {
                                         viewModel.events.collect { ev ->
                                             if (ev is ReaderEvent.JumpToPage) {
@@ -397,7 +444,7 @@ fun ReaderScreen(
                                                         pendingStickyNote = pageIdx to pt
                                                     },
                                                     onTapStickyNote = { editingStickyNote = it },
-                                                    zoomBoostScale = if (zoomScale > 1.3f) zoomScale else 1f,
+                                                    zoomBoostScale = if (renderZoom > 1.3f && zoomScale > 1.3f) renderZoom else 1f,
                                                 )
                                             }
                                         }
@@ -453,7 +500,7 @@ fun ReaderScreen(
                                                         pendingStickyNote = pageIdx to pt
                                                     },
                                                     onTapStickyNote = { editingStickyNote = it },
-                                                    zoomBoostScale = if (zoomScale > 1.3f) zoomScale else 1f,
+                                                    zoomBoostScale = if (renderZoom > 1.3f && zoomScale > 1.3f) renderZoom else 1f,
                                                 )
                                             }
                                         }
@@ -515,7 +562,7 @@ fun ReaderScreen(
                                                         pendingStickyNote = leftIdx to pt
                                                     },
                                                     onTapStickyNote = { editingStickyNote = it },
-                                                    zoomBoostScale = if (zoomScale > 1.3f) zoomScale else 1f,
+                                                    zoomBoostScale = if (renderZoom > 1.3f && zoomScale > 1.3f) renderZoom else 1f,
                                                 )
                                             }
                                             if (rightIdx < session.pageCount) {
@@ -537,7 +584,7 @@ fun ReaderScreen(
                                                             pendingStickyNote = rightIdx to pt
                                                         },
                                                         onTapStickyNote = { editingStickyNote = it },
-                                                        zoomBoostScale = if (zoomScale > 1.3f) zoomScale else 1f,
+                                                        zoomBoostScale = if (renderZoom > 1.3f && zoomScale > 1.3f) renderZoom else 1f,
                                                     )
                                                 }
                                             }

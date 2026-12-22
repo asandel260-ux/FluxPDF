@@ -138,11 +138,13 @@ class FluxPdfDocumentSession private constructor(
             val exactLimit = min(count, 160)
             var fallbackDim = PageDimension(612, 792)
             for (i in 0 until exactLimit) {
+                runCatching {
                 renderer.openPage(i).use { page ->
                     val d = PageDimension(page.width.coerceAtLeast(1), page.height.coerceAtLeast(1))
                     if (i == 0) fallbackDim = d
                     dims.add(d)
                 }
+                }.onFailure { dims.add(fallbackDim) }
             }
             while (dims.size < count) {
                 dims.add(fallbackDim)
