@@ -170,6 +170,7 @@ class ReaderViewModel(
                     )
                 }
                 loadReflowTextForPage(resumePage)
+                if (doc.pageCount != session.pageCount) repo.updatePageCount(doc, session.pageCount)
                 repo.updateReadingPosition(doc.id, resumePage)
             }.onFailure { err ->
                 if (err is SecurityException && android.os.Build.VERSION.SDK_INT >= 35) {

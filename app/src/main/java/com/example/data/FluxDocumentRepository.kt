@@ -39,6 +39,9 @@ class FluxDocumentRepository(
     fun observeAnnotations(documentId: Long): Flow<List<AnnotationEntity>> =
         annotationDao.observeForDocument(documentId)
 
+    suspend fun updatePageCount(doc: DocumentEntity, pageCount: Int) =
+        documentDao.update(doc.copy(pageCount = pageCount))
+
     suspend fun getDocumentById(id: Long): DocumentEntity? = documentDao.getById(id)
 
     suspend fun ensureBuiltInFieldManual(): DocumentEntity = withContext(Dispatchers.IO) {

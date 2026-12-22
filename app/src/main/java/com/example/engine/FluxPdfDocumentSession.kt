@@ -320,24 +320,21 @@ class FluxPdfDocumentSession private constructor(
     }
 
     private val ocrCache = ConcurrentHashMap<Int, String>()
+    private val recognizer = lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
 
     /** Embedded text if the page has any, otherwise on-device OCR (Latin script). */
     suspend fun extractPageText(pageIndex: Int): String {
-        embeddedPageText(pageIndex).takeIf { it.isNotBlank() }?.let { return it }
+        val embedded = embeddedPageText(pageIndex)
+        if (embedded.count { !it.isWhitespace() } >= 24) return embedded
         ocrCache[pageIndex]?.let { return it }
-        if (closed.get() || pageIndex !in 0 until pageCount) return ""
-        val bmp = withContext(renderDispatcher) { renderPageLocked(pageIndex, 1600) } ?: return ""
+        if (closed.get() || pageIndex !in 0 until pageCount) return embedded
+        val bmp = withContext(renderDispatcher) { renderPageLocked(pageIndex, 1600) } ?: return embedded
         return withContext(Dispatchers.IO) {
             try {
-                val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-                try {
-                    Tasks.await(recognizer.process(InputImage.fromBitmap(bmp, 0))).text
-                        .also { ocrCache[pageIndex] = it }
-                } finally {
-                    recognizer.close()
-                }
+                val found = Tasks.await(recognizer.value.process(InputImage.fromBitmap(bmp, 0))).text
+                (if (found.length > embedded.length) found else embedded).also { ocrCache[pageIndex] = it }
             } catch (e: Exception) {
-                "" // not cached, so the page is retried next time
+                embedded // not cached, so the page is retried next time
             } finally {
                 bmp.recycle()
             }
@@ -466,6 +463,7 @@ class FluxPdfDocumentSession private constructor(
 
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
+        if (recognizer.isInitialized()) recognizer.value.close()
         renderExecutor.execute {
             runCatching { renderer.close() }
             runCatching { pfd.close() }
