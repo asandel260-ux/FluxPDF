@@ -1,8 +1,6 @@
-<?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item
-        android:width="66dp"
-        android:height="66dp"
-        android:drawable="@drawable/ic_fluxpdf_foreground_art"
-        android:gravity="center" />
-</layer-list>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#F3F1E4" android:pathData="M34,28h28l12,12v40h-40z"/>
+    <path android:fillColor="#C9C6B4" android:pathData="M62,28l12,12h-12z"/>
+    <path android:fillColor="#FFD23F" android:pathData="M39,51h30v9h-30z"/>
+    <path android:fillColor="#17523E" android:pathData="M41,45h18v2.5h-18z M41,54h26v3h-26z M41,65h26v2.5h-26z M41,71h18v2.5h-18z"/>
+</vector>

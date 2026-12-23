@@ -139,7 +139,10 @@ fun LibraryScreen(
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text("Library", fontFamily = serif, fontSize = 44.sp, color = MaterialTheme.colorScheme.onBackground)
+                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) {
+                    HighlightTitle("Library")
+                    TextButton({ onToggleGridView(!isGridView) }) { Text(if (isGridView) "List" else "Covers") }
+                }
                 OutlinedTextField(
                     value = uiState.searchQuery,
                     onValueChange = onSearchQueryChange,
@@ -168,7 +171,6 @@ fun LibraryScreen(
                             }
                         }
                     }
-                    TextButton({ onToggleGridView(!isGridView) }) { Text(if (isGridView) "List" else "Covers") }
                 }
                 if (uiState.isImporting) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
@@ -181,17 +183,17 @@ fun LibraryScreen(
                     Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(20.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer)
+                        .background(Brand.Green)
                         .clickable { onOpenDocument(current.id) }
                         .padding(20.dp),
                     horizontalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
-                    Cover(current, repository, Modifier.width(96.dp))
+                    BookCover(current, repository, Modifier.width(96.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val ink = MaterialTheme.colorScheme.onPrimaryContainer
-                        Text(current.title, fontFamily = serif, fontSize = 22.sp, color = ink, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        val ink = Brand.Ivory
+                        Text(displayTitle(current.title), fontFamily = serif, fontSize = 22.sp, color = ink, maxLines = 3, overflow = TextOverflow.Ellipsis)
                         Text("Page ${current.lastPageIndex + 1} of ${current.pageCount}", color = ink)
-                        LinearProgressIndicator(progress = { current.progressFraction }, modifier = Modifier.fillMaxWidth())
+                        LinearProgressIndicator(progress = { current.progressFraction }, modifier = Modifier.fillMaxWidth(), color = Brand.Highlight, trackColor = Brand.Ivory.copy(alpha = 0.2f))
                     }
                 }
             }
@@ -214,21 +216,21 @@ fun LibraryScreen(
             )
             Box {
                 val details = @Composable {
-                    Text(doc.title, fontFamily = serif, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(displayTitle(doc.title), fontFamily = serif, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(
-                        if (doc.isPinned) "Pinned" else "${doc.pageCount} pages, ${formatFileSize(doc.fileSizeBytes)}",
+                        if (doc.isPinned) "Pinned" else "${doc.pageCount} pages",
                         style = MaterialTheme.typography.bodySmall,
                         color = muted,
                     )
                 }
                 if (isGridView) {
                     Column(press, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Cover(doc, repository, Modifier.fillMaxWidth())
+                        BookCover(doc, repository, Modifier.fillMaxWidth())
                         details()
                     }
                 } else {
                     Row(press.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Cover(doc, repository, Modifier.width(56.dp))
+                        BookCover(doc, repository, Modifier.width(56.dp))
                         Column { details() }
                     }
                 }
@@ -260,45 +262,6 @@ fun LibraryScreen(
             confirmButton = { TextButton({ onSetCollectionTag(doc.id, tag.trim()); tagFor = null }) { Text("Save") } },
             dismissButton = { TextButton({ tagFor = null }) { Text("Cancel") } },
         )
-    }
-}
-
-@Composable
-private fun Cover(doc: DocumentEntity, repository: FluxDocumentRepository, modifier: Modifier) {
-    val bitmap by produceState<android.graphics.Bitmap?>(null, doc.id) {
-        value = repository.renderCoverThumbnail(doc)
-    }
-    val ribbon = androidx.compose.ui.graphics.Color(0xFFF2B33D)
-    Box(
-        modifier
-            .aspectRatio(0.72f)
-            .shadow(8.dp, RoundedCornerShape(6.dp))
-            .clip(RoundedCornerShape(6.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .drawWithContent {
-                drawContent()
-                if (doc.progressFraction > 0f && doc.lastPageIndex > 0) {
-                    val h = 4.dp.toPx()
-                    drawRect(ribbon, Offset(0f, size.height - h), Size(size.width * doc.progressFraction.coerceIn(0f, 1f), h))
-                }
-                if (doc.isPinned) {
-                    val w = size.width * 0.14f
-                    val x = size.width - w * 1.8f
-                    val tail = Path().apply {
-                        moveTo(x, 0f); lineTo(x + w, 0f); lineTo(x + w, w * 2.2f)
-                        lineTo(x + w / 2f, w * 1.7f); lineTo(x, w * 2.2f); close()
-                    }
-                    drawPath(tail, ribbon)
-                }
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        val page = bitmap
-        if (page != null) {
-            Image(page.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        } else {
-            Text(doc.title.take(1).uppercase(), fontFamily = EditorialSerifFamily, fontSize = 28.sp)
-        }
     }
 }
 

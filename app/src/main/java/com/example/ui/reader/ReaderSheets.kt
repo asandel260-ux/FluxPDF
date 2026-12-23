@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.example.ui.reader
 
 import android.graphics.Bitmap
@@ -551,7 +553,7 @@ fun SearchBottomSheet(
                 .padding(horizontal = 16.dp),
         ) {
             Text(
-                text = "Full-Text Search",
+                text = "Search",
                 style = MaterialTheme.typography.headlineMedium,
             )
             Spacer(Modifier.height(10.dp))
@@ -713,13 +715,12 @@ fun DisplayOptionsBottomSheet(
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text("Display & Reading Optics", style = MaterialTheme.typography.headlineMedium)
+            Text("Display", style = MaterialTheme.typography.headlineMedium)
 
             Column {
-                Text("OPTICAL COLOR PIPELINE", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                Text("Page colour", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                androidx.compose.foundation.layout.FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     ReadingColorMode.entries.forEach { mode ->
@@ -734,10 +735,9 @@ fun DisplayOptionsBottomSheet(
             }
 
             Column {
-                Text("PAGE LAYOUT MODE", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                Text("Layout", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                androidx.compose.foundation.layout.FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     ScrollMode.entries.forEach { mode ->
@@ -766,7 +766,7 @@ fun DisplayOptionsBottomSheet(
                 onCheckedChange = onSetKeepScreenOn,
             )
             SheetSwitchRow(
-                label = "Live Telemetry HUD",
+                label = "Performance readout",
                 caption = "Show render latency (ms) and LRU cache MB",
                 checked = preferences.showTelemetryHud,
                 onCheckedChange = onSetShowTelemetryHud,

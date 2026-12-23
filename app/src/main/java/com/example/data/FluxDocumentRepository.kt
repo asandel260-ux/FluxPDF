@@ -201,7 +201,7 @@ class FluxDocumentRepository(
                         renderer.openPage(0).use { page ->
                             val ratio = page.height.toFloat() / page.width.coerceAtLeast(1).toFloat()
                             val h = (widthPx * ratio).toInt().coerceIn(120, 480)
-                            val bmp = Bitmap.createBitmap(widthPx, h, Bitmap.Config.RGB_565)
+                            val bmp = Bitmap.createBitmap(widthPx, h, Bitmap.Config.ARGB_8888)
                             Canvas(bmp).drawColor(Color.WHITE)
                             page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                             FileOutputStream(thumbFile).use { fos ->

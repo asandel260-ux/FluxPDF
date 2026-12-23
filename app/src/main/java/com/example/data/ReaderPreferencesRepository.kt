@@ -18,8 +18,8 @@ private val Context.fluxPrefsDataStore: DataStore<Preferences> by preferencesDat
 
 enum class AppThemeMode(val label: String) {
     SYSTEM("System"),
-    PAPER_LIGHT("Archival Paper"),
-    OBSIDIAN_DARK("Obsidian Dark"),
+    PAPER_LIGHT("Light"),
+    OBSIDIAN_DARK("Dark"),
 }
 
 enum class ReadingColorMode(val label: String, val shortLabel: String) {

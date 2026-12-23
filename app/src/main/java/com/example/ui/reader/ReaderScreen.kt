@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.example.ui.reader
 
 import android.app.Activity
@@ -222,15 +224,15 @@ fun ReaderScreen(
         when (val load = uiState.loadState) {
             is ReaderLoadState.Loading -> {
                 Column(
-                    modifier = Modifier.align(Alignment.Center),
+                    modifier = Modifier.align(Alignment.Center).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(24.dp)).padding(28.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.height(14.dp))
                     Text(
-                        text = "Mapping PDF objects…",
+                        text = "Opening your document…",
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                 }
             }
@@ -653,10 +655,12 @@ fun ReaderScreen(
                 ) {
                     Column {
                         Surface(
-                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
+                            color = MaterialTheme.colorScheme.surface,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
                             shadowElevation = 12.dp,
                             shape = RoundedCornerShape(28.dp),
                             modifier = Modifier
+                                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.6f), androidx.compose.ui.graphics.Color.Transparent)))
                                 .statusBarsPadding()
                                 .padding(horizontal = 12.dp, vertical = 8.dp)
                                 .fillMaxWidth(),
@@ -809,7 +813,8 @@ fun ReaderScreen(
                     modifier = Modifier.align(Alignment.BottomCenter),
                 ) {
                     Surface(
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+                        color = MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
                         shadowElevation = 12.dp,
                         shape = RoundedCornerShape(28.dp),
                         modifier = Modifier
@@ -918,6 +923,13 @@ fun ReaderScreen(
                                     Spacer(Modifier.width(10.dp))
                                     Slider(
                                         value = scrub ?: uiState.currentPageIndex.toFloat(),
+                                        thumb = { Box(Modifier.size(18.dp).background(MaterialTheme.colorScheme.primary, androidx.compose.foundation.shape.CircleShape)) },
+                                        track = {
+                                            val done = ((scrub ?: uiState.currentPageIndex.toFloat()) / (session.pageCount - 1).coerceAtLeast(1)).coerceIn(0f, 1f)
+                                            Box(Modifier.fillMaxWidth().height(4.dp).background(MaterialTheme.colorScheme.outline, androidx.compose.foundation.shape.CircleShape)) {
+                                                Box(Modifier.fillMaxWidth(done).height(4.dp).background(MaterialTheme.colorScheme.primary, androidx.compose.foundation.shape.CircleShape))
+                                            }
+                                        },
                                         onValueChange = { scrub = it },
                                         onValueChangeFinished = {
                                             scrub?.let { viewModel.jumpToPage(it.roundToInt(), recordHistory = true) }

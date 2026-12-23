@@ -63,12 +63,7 @@ fun SettingsScreen(
         modifier = modifier.fillMaxSize(),
     ) {
         item {
-            Text(
-                text = "Settings",
-                fontFamily = com.example.ui.theme.EditorialSerifFamily,
-                fontSize = 44.sp,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
+            HighlightTitle("Settings")
         }
 
         // Visual & Optical Mode Section
