@@ -3,8 +3,8 @@ package com.example.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // Reading room Palette — Light
-val PaperBackground = Color(0xFFF4F6F1)
-val PaperSurface = Color(0xFFFCFDF9)
+val PaperBackground = Color(0xFFF6F5FA)
+val PaperSurface = Color(0xFFFFFFFF)
 val PaperSurfaceVariant = Color(0xFFE3E9DF)
 val PaperSurfaceContainer = Color(0xFFECF0E8)
 val PaperSurfaceContainerHigh = Color(0xFFDEE5DA)
@@ -14,36 +14,36 @@ val InkSecondary = Color(0xFF4C5D54)
 val InkOutline = Color(0xFFBCC8BD)
 val InkOutlineSubtle = Color(0xFFDAE1D7)
 
-val AccentLight = Color(0xFF17523E)
-val AccentContainerLight = Color(0xFFFFE27A)
-val OnAccentContainerLight = Color(0xFF2A2300)
+val AccentLight = Color(0xFF7B2FF0)
+val AccentContainerLight = Color(0xFFEBDDFF)
+val OnAccentContainerLight = Color(0xFF23005C)
 
 val SlateAccentLight = Color(0xFF356250)
-val SlateContainerLight = Color(0xFFD3E6D9)
+val SlateContainerLight = Color(0xFFE4DFF5)
 val OnSlateContainerLight = Color(0xFF0E2B1F)
 
 val OchreTertiaryLight = Color(0xFF8C621F)
 val OchreContainerLight = Color(0xFFF6E8CE)
 
 // Lamp-lit green Palette — Dark
-val ObsidianBackground = Color(0xFF0D1512)
-val ObsidianSurface = Color(0xFF14201B)
-val ObsidianSurfaceVariant = Color(0xFF22322A)
-val ObsidianSurfaceContainer = Color(0xFF182620)
-val ObsidianSurfaceContainerHigh = Color(0xFF263830)
+val ObsidianBackground = Color(0xFF0A0912)
+val ObsidianSurface = Color(0xFF14121F)
+val ObsidianSurfaceVariant = Color(0xFF24213A)
+val ObsidianSurfaceContainer = Color(0xFF1B1928)
+val ObsidianSurfaceContainerHigh = Color(0xFF26233A)
 
-val IvoryPrimary = Color(0xFFEEF2E8)
-val IvorySecondary = Color(0xFFA4B5AA)
-val ObsidianOutline = Color(0xFF4A6256)
-val ObsidianOutlineSubtle = Color(0xFF243530)
+val IvoryPrimary = Color(0xFFF4F3F8)
+val IvorySecondary = Color(0xFFA9A6BC)
+val ObsidianOutline = Color(0xFF4A4666)
+val ObsidianOutlineSubtle = Color(0xFF2A2740)
 
-val AccentDark = Color(0xFFFFD95A)
-val AccentContainerDark = Color(0xFF1F4A39)
-val OnAccentContainerDark = Color(0xFFF3F7E9)
+val AccentDark = Color(0xFFFF6BA6)
+val AccentContainerDark = Color(0xFF3B2466)
+val OnAccentContainerDark = Color(0xFFF0E6FF)
 
-val SlateAccentDark = Color(0xFF8FC7A9)
-val SlateContainerDark = Color(0xFF27483A)
-val OnSlateContainerDark = Color(0xFFD6EFE0)
+val SlateAccentDark = Color(0xFFB79CFF)
+val SlateContainerDark = Color(0xFF2E2850)
+val OnSlateContainerDark = Color(0xFFEDE7FF)
 
 val OchreTertiaryDark = Color(0xFFE2B86A)
 val OchreContainerDark = Color(0xFF423010)

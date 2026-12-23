@@ -132,6 +132,7 @@ fun ReaderScreen(
     viewModel: ReaderViewModel,
     onCloseReader: () -> Unit,
 ) {
+    MaterialTheme(colorScheme = com.example.ui.home.ReaderNight) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val prefs by viewModel.preferences.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -658,11 +659,9 @@ fun ReaderScreen(
                             color = MaterialTheme.colorScheme.surface,
                             contentColor = MaterialTheme.colorScheme.onSurface,
                             shadowElevation = 12.dp,
-                            shape = RoundedCornerShape(28.dp),
                             modifier = Modifier
-                                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.6f), androidx.compose.ui.graphics.Color.Transparent)))
+                                .background(com.example.ui.home.Night)
                                 .statusBarsPadding()
-                                .padding(horizontal = 12.dp, vertical = 8.dp)
                                 .fillMaxWidth(),
                         ) {
                             Row(
@@ -682,7 +681,7 @@ fun ReaderScreen(
                                 }
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = load.document.title,
+                                        text = com.example.ui.home.displayTitle(load.document.title),
                                         style = MaterialTheme.typography.titleMedium,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
@@ -710,11 +709,8 @@ fun ReaderScreen(
                                         )
                                     }
                                 }
-                                IconButton(
-                                    onClick = { showSearchSheet = true },
-                                    modifier = Modifier.testTag("reader_search_button"),
-                                ) {
-                                    Icon(Icons.Default.Search, contentDescription = "Search document")
+                                IconButton(onClick = { viewModel.shareOriginalPdf() }, modifier = Modifier.testTag("reader_share_button")) {
+                                    Icon(Icons.Default.Share, "Share")
                                 }
                                 IconButton(
                                     onClick = { viewModel.toggleReflowMode() },
@@ -962,7 +958,7 @@ fun ReaderScreen(
                                 )
                                 BottomToolAction(
                                     icon = Icons.Default.Draw,
-                                    label = "Annotate",
+                                    label = "Mark",
                                     active = showAnnotateStrip || uiState.activeTool != ActiveAnnotationTool.NONE,
                                     testTag = "reader_annotate_button",
                                     onClick = {
@@ -977,18 +973,16 @@ fun ReaderScreen(
                                 )
                                 BottomToolAction(
                                     icon = Icons.Default.Tune,
-                                    label = "Display",
+                                    label = "Type",
                                     active = false,
                                     testTag = "reader_display_button",
                                     onClick = { showDisplaySheet = true },
                                 )
-                                BottomToolAction(
-                                    icon = Icons.Default.Share,
-                                    label = "Share",
-                                    active = false,
-                                    testTag = "reader_share_button",
-                                    onClick = { viewModel.shareOriginalPdf() },
-                                )
+                                Box(
+                                    modifier = Modifier.size(56.dp).clip(CircleShape).background(com.example.ui.home.Pink)
+                                        .clickable { showSearchSheet = true }.testTag("reader_search_button"),
+                                    contentAlignment = Alignment.Center,
+                                ) { Icon(Icons.Default.Search, "Search", tint = Color.White) }
                             }
                         }
                     }
@@ -1103,6 +1097,8 @@ fun ReaderScreen(
                 .padding(bottom = 120.dp),
         )
     }
+}
+
 }
 
 @Composable

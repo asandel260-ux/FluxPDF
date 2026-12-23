@@ -38,7 +38,7 @@ enum class ScrollMode(val label: String) {
 
 data class ReaderPreferences(
     val appThemeMode: AppThemeMode = AppThemeMode.SYSTEM,
-    val readingColorMode: ReadingColorMode = ReadingColorMode.ORIGINAL,
+    val readingColorMode: ReadingColorMode = ReadingColorMode.MIDNIGHT,
     val scrollMode: ScrollMode = ScrollMode.VERTICAL_CONTINUOUS,
     val autoCropMargins: Boolean = false,
     val keepScreenOn: Boolean = false,
@@ -53,7 +53,7 @@ class ReaderPreferencesRepository(private val context: Context) {
 
     private object Keys {
         val APP_THEME = stringPreferencesKey("app_theme_mode")
-        val READING_COLOR = stringPreferencesKey("reading_color_mode")
+        val READING_COLOR = stringPreferencesKey("reading_color_mode_v2")
         val SCROLL_MODE = stringPreferencesKey("scroll_mode")
         val AUTO_CROP = booleanPreferencesKey("auto_crop_margins")
         val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
@@ -71,7 +71,7 @@ class ReaderPreferencesRepository(private val context: Context) {
             } ?: AppThemeMode.SYSTEM,
             readingColorMode = p[Keys.READING_COLOR]?.let { name ->
                 ReadingColorMode.entries.firstOrNull { it.name == name }
-            } ?: ReadingColorMode.ORIGINAL,
+            } ?: ReadingColorMode.MIDNIGHT,
             scrollMode = p[Keys.SCROLL_MODE]?.let { name ->
                 ScrollMode.entries.firstOrNull { it.name == name }
             } ?: ScrollMode.VERTICAL_CONTINUOUS,

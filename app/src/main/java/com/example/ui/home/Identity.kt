@@ -38,17 +38,9 @@ fun displayTitle(raw: String) = raw.replace('_', ' ').replace('-', ' ').trim()
 fun HighlightTitle(text: String) {
     Text(
         text,
-        fontFamily = EditorialSerifFamily,
-        fontSize = 46.sp,
+        fontSize = 34.sp,
+        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
         color = MaterialTheme.colorScheme.onBackground,
-        modifier = Modifier.drawBehind {
-            drawRoundRect(
-                Brand.Highlight.copy(alpha = 0.5f),
-                topLeft = Offset(-4.dp.toPx(), size.height * 0.57f),
-                size = Size(size.width + 12.dp.toPx(), size.height * 0.27f),
-                cornerRadius = CornerRadius(3.dp.toPx()),
-            )
-        },
     )
 }
 

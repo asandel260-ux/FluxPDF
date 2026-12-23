@@ -1,5 +1,8 @@
 package com.example.ui.home
 
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.foundation.layout.statusBarsPadding
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.geometry.Size
@@ -106,6 +109,8 @@ import androidx.compose.ui.unit.sp
 @OptIn(ExperimentalFoundationApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(
+    listOnly: Boolean = false,
+    searching: Boolean = false,
     uiState: LibraryUiState,
     isGridView: Boolean,
     repository: FluxDocumentRepository,
@@ -126,118 +131,82 @@ fun LibraryScreen(
     var menuFor by remember { mutableStateOf<DocumentEntity?>(null) }
     var tagFor by remember { mutableStateOf<DocumentEntity?>(null) }
     var deleting by remember { mutableStateOf<DocumentEntity?>(null) }
-    var sortOpen by remember { mutableStateOf(false) }
-    val serif = EditorialSerifFamily
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val docs = uiState.filteredDocuments
+    val hero = if (listOnly || searching) null else uiState.continueReadingDoc ?: docs.firstOrNull()
+    val soft = Color.White.copy(alpha = .72f)
 
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(if (isGridView) 104.dp else 320.dp),
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 112.dp),
-        horizontalArrangement = Arrangement.spacedBy(20.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
-    ) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) {
-                    HighlightTitle("Library")
-                    TextButton({ onToggleGridView(!isGridView) }) { Text(if (isGridView) "List" else "Covers") }
-                }
-                OutlinedTextField(
-                    value = uiState.searchQuery,
-                    onValueChange = onSearchQueryChange,
-                    placeholder = { Text("Search titles and authors") },
-                    singleLine = true,
-                    shape = RoundedCornerShape(50),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Row(
-                    Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    LibraryFilter.entries.forEach {
-                        FilterChip(uiState.activeFilter == it, { onFilterChange(it) }, { Text(it.label) })
+    Box(modifier.fillMaxSize().background(Night)) {
+        if (hero != null) {
+            DocArt(hero.title, Modifier.fillMaxSize())
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(.2f to Color.Transparent, .72f to Night)))
+        }
+        LazyColumn(Modifier.fillMaxSize()) {
+            item {
+                Column(Modifier.statusBarsPadding().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                        Text(if (listOnly) "Library" else "FluxPDF", color = Color.White, fontWeight = FontWeight.Bold,
+                            fontSize = if (listOnly) 30.sp else 19.sp)
+                        IconButton(onImportPdfClick, Modifier.testTag("open_pdf_fab")) {
+                            Icon(Icons.Default.Add, "Add PDF", tint = Color.White)
+                        }
                     }
-                    uiState.availableTags.forEach { tag ->
-                        val on = uiState.activeTag == tag
-                        FilterChip(on, { onTagSelect(if (on) null else tag) }, { Text(tag) })
+                    if (uiState.isImporting) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Pink)
+                    if (searching) OutlinedTextField(
+                        value = uiState.searchQuery,
+                        onValueChange = onSearchQueryChange,
+                        placeholder = { Text("Search titles and authors", color = soft) },
+                        singleLine = true,
+                        textStyle = TextStyle(color = Color.White),
+                        shape = RoundedCornerShape(50),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (listOnly) Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+                        val chip = FilterChipDefaults.filterChipColors(labelColor = soft,
+                            selectedContainerColor = Color.White, selectedLabelColor = Night)
+                        LibraryFilter.entries.forEach {
+                            FilterChip(uiState.activeFilter == it, { onFilterChange(it) }, { Text(it.label) }, colors = chip)
+                        }
+                        TextButton({
+                            val all = LibrarySort.entries
+                            onSortChange(all[(uiState.sortOrder.ordinal + 1) % all.size])
+                        }) { Text("Sort: ${uiState.sortOrder.label}", color = Pink) }
                     }
-                    Box {
-                        TextButton({ sortOpen = true }) { Text("Sort: ${uiState.sortOrder.label}") }
-                        DropdownMenu(sortOpen, { sortOpen = false }) {
-                            LibrarySort.entries.forEach {
-                                DropdownMenuItem({ Text(it.label) }, { sortOpen = false; onSortChange(it) })
+                    if (hero != null) {
+                        Spacer(Modifier.height(180.dp))
+                        Column(Modifier.clickable { onOpenDocument(hero.id) }, Arrangement.spacedBy(8.dp)) {
+                            Text(if (hero.lastPageIndex > 0) "Continue reading" else "Start reading", color = soft)
+                            Text(displayTitle(hero.title), color = Color.White, fontSize = 36.sp, lineHeight = 40.sp,
+                                fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                LinearProgressIndicator(progress = { hero.progressFraction }, modifier = Modifier.weight(1f),
+                                    color = Pink, trackColor = Color.White.copy(alpha = .25f))
+                                Text("p. ${hero.lastPageIndex + 1}", color = soft, fontSize = 12.sp)
                             }
                         }
                     }
+                    if (docs.isEmpty()) Text("Tap + to add a PDF.", color = soft)
                 }
-                if (uiState.isImporting) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
-        }
-
-        val current = uiState.continueReadingDoc
-        if (current != null && uiState.searchQuery.isBlank()) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
+            items(docs.filter { it.id != hero?.id }, key = { it.id }) { doc ->
                 Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(Brand.Green)
-                        .clickable { onOpenDocument(current.id) }
-                        .padding(20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                    Modifier.padding(horizontal = 10.dp, vertical = 5.dp).fillMaxWidth()
+                        .clip(RoundedCornerShape(22.dp)).background(Color.White.copy(alpha = .09f))
+                        .combinedClickable(onClick = { onOpenDocument(doc.id) }, onLongClick = { menuFor = doc })
+                        .padding(9.dp),
+                    Arrangement.spacedBy(12.dp),
+                    Alignment.CenterVertically,
                 ) {
-                    BookCover(current, repository, Modifier.width(96.dp))
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val ink = Brand.Ivory
-                        Text(displayTitle(current.title), fontFamily = serif, fontSize = 22.sp, color = ink, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                        Text("Page ${current.lastPageIndex + 1} of ${current.pageCount}", color = ink)
-                        LinearProgressIndicator(progress = { current.progressFraction }, modifier = Modifier.fillMaxWidth(), color = Brand.Highlight, trackColor = Brand.Ivory.copy(alpha = 0.2f))
+                    DocArt(doc.title, Modifier.size(52.dp, 70.dp).clip(RoundedCornerShape(11.dp)))
+                    Column(Modifier.weight(1f)) {
+                        Text(displayTitle(doc.title), color = Color.White, fontWeight = FontWeight.SemiBold,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text("${doc.pageCount} pages", color = soft, fontSize = 12.sp)
                     }
-                }
-            }
-        }
-
-        if (uiState.filteredDocuments.isEmpty()) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Column(Modifier.padding(top = 48.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(if (uiState.documents.isEmpty()) "Your shelf is empty" else "Nothing matches", fontFamily = serif, fontSize = 24.sp)
-                    Text(if (uiState.documents.isEmpty()) "Add a PDF to start reading." else "Try another search or filter.", color = muted)
-                    if (uiState.documents.isEmpty()) TextButton(onImportPdfClick) { Text("Add a PDF") }
-                }
-            }
-        }
-
-        items(uiState.filteredDocuments, key = { it.id }) { doc ->
-            val press = Modifier.combinedClickable(
-                onClick = { onOpenDocument(doc.id) },
-                onLongClick = { menuFor = doc },
-            )
-            Box {
-                val details = @Composable {
-                    Text(displayTitle(doc.title), fontFamily = serif, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(
-                        if (doc.isPinned) "Pinned" else "${doc.pageCount} pages",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = muted,
-                    )
-                }
-                if (isGridView) {
-                    Column(press, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        BookCover(doc, repository, Modifier.fillMaxWidth())
-                        details()
+                    DropdownMenu(menuFor?.id == doc.id, { menuFor = null }) {
+                        DropdownMenuItem({ Text(if (doc.isPinned) "Unpin" else "Pin") }, { menuFor = null; onTogglePin(doc) })
+                        DropdownMenuItem({ Text("Set collection") }, { menuFor = null; tagFor = doc })
+                        DropdownMenuItem({ Text("Delete from library") }, { menuFor = null; deleting = doc })
                     }
-                } else {
-                    Row(press.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        BookCover(doc, repository, Modifier.width(56.dp))
-                        Column { details() }
-                    }
-                }
-                DropdownMenu(menuFor?.id == doc.id, { menuFor = null }) {
-                    DropdownMenuItem({ Text(if (doc.isPinned) "Unpin" else "Pin") }, { menuFor = null; onTogglePin(doc) })
-                    DropdownMenuItem({ Text("Set collection") }, { menuFor = null; tagFor = doc })
-                    DropdownMenuItem({ Text("Delete from library") }, { menuFor = null; deleting = doc })
                 }
             }
         }

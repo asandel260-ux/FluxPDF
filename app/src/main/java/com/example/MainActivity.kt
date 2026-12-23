@@ -1,5 +1,9 @@
 package com.example
 
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.filled.Home
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -67,8 +71,8 @@ private enum class HomeTab(
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector,
 ) {
-    LIBRARY("Library", Icons.Filled.Book, Icons.Outlined.Book),
-    ENGINE("Engine", Icons.Filled.Speed, Icons.Outlined.Speed),
+    LIBRARY("Home", Icons.Filled.Home, Icons.Outlined.Home),
+    ENGINE("Library", Icons.Filled.Book, Icons.Outlined.Book),
     SETTINGS("Settings", Icons.Filled.Settings, Icons.Outlined.Settings),
 }
 
@@ -151,6 +155,7 @@ private fun FluxPdfRootApp(
 
     var activeDocumentId by rememberSaveable { mutableStateOf<Long?>(null) }
     var currentTab by rememberSaveable { mutableStateOf(HomeTab.LIBRARY) }
+    var searching by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(activeDocumentId, preferences.volumeKeyNavigation) {
@@ -208,53 +213,35 @@ private fun FluxPdfRootApp(
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.background,
                     snackbarHost = { SnackbarHost(snackbarHostState) },
-                    floatingActionButton = {
-                        if (currentTab == HomeTab.LIBRARY) {
-                            ExtendedFloatingActionButton(
-                                onClick = { openPdfLauncher.launch(arrayOf("application/pdf")) },
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary,
-                                icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                                text = { Text("Add PDF") },
-                                modifier = Modifier.testTag("open_pdf_fab"),
-                            )
-                        }
-                    },
                     bottomBar = {
                         if (!useNavRail) {
-                            NavigationBar(
-                                containerColor = MaterialTheme.colorScheme.surface,
-                            ) {
-                                HomeTab.entries.filter { it != HomeTab.ENGINE }.forEach { tab ->
-                                    val selected = currentTab == tab
-                                    NavigationBarItem(
-                                        selected = selected,
-                                        onClick = { currentTab = tab },
-                                        icon = {
-                                            Icon(
-                                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                                contentDescription = tab.label,
-                                            )
-                                        },
-                                        label = { Text(tab.label) },
-                                        modifier = Modifier.testTag("nav_${tab.name.lowercase()}"),
-                                    )
-                                }
-                            }
+                            fun tab(t: HomeTab) = com.example.ui.home.Tab(
+                                if (currentTab == t) t.selectedIcon else t.unselectedIcon, t.label,
+                                "nav_${t.name.lowercase()}", currentTab == t,
+                            ) { currentTab = t; searching = false }
+                            com.example.ui.home.FloatingTabs(
+                                listOf(tab(HomeTab.LIBRARY), tab(HomeTab.ENGINE), tab(HomeTab.SETTINGS)),
+                                com.example.ui.home.Tab(Icons.Default.Search, "Search", "library_search", false) {
+                                    if (currentTab == HomeTab.SETTINGS) currentTab = HomeTab.ENGINE
+                                    searching = !searching
+                                    if (!searching) libraryViewModel.setSearchQuery("")
+                                },
+                                Modifier.navigationBarsPadding(),
+                            )
                         }
                     },
                 ) { innerPadding ->
                     Row(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(innerPadding),
+                            .padding(bottom = innerPadding.calculateBottomPadding()),
                     ) {
                         if (useNavRail) {
                             NavigationRail(
                                 containerColor = MaterialTheme.colorScheme.surface,
                                 modifier = Modifier.fillMaxHeight(),
                             ) {
-                                HomeTab.entries.filter { it != HomeTab.ENGINE }.forEach { tab ->
+                                HomeTab.entries.forEach { tab ->
                                     val selected = currentTab == tab
                                     NavigationRailItem(
                                         selected = selected,
@@ -274,7 +261,9 @@ private fun FluxPdfRootApp(
 
                         Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
                             when (currentTab) {
-                                HomeTab.LIBRARY -> LibraryScreen(
+                                HomeTab.LIBRARY, HomeTab.ENGINE -> LibraryScreen(
+                                    listOnly = currentTab == HomeTab.ENGINE,
+                                    searching = searching,
                                     uiState = libraryState,
                                     isGridView = preferences.libraryGridView,
                                     repository = container.documentRepository,
