@@ -96,6 +96,8 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "9.3.1"
+          # Save downloads from every branch, not only the default one
+          cache-read-only: false
 
       - name: Configure Signing Keystores
         env:
@@ -136,10 +138,24 @@ jobs:
       - name: Run JVM Unit Tests
         run: |
           set -o pipefail
-          gradle :app:testDebugUnitTest --tests "com.example.FluxPdfEngineTest" --no-daemon 2>&1 | tee test.log || { grep -E -A4 "^e:|FAILED|error:|went wrong" test.log | grep -v "^> Task" | head -9 | sed "s/^/::error::/"; exit 1; }
+          for attempt in 1 2 3; do
+            gradle :app:testDebugUnitTest --tests "com.example.FluxPdfEngineTest" --no-daemon 2>&1 | tee test.log && exit 0
+            # Retry only when a download failed; real test failures stop at once
+            grep -qE "Could not (GET|download|get resource)" test.log || break
+            [ "$attempt" -lt 3 ] && sleep $((attempt * 60))
+          done
+          grep -E -A4 "^e:|FAILED|error:|went wrong" test.log | grep -v "^> Task" | head -9 | sed "s/^/::error::/"
+          exit 1
 
       - name: Build Signed Release APK & AAB
-        run: gradle :app:assembleRelease :app:bundleRelease --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3; do
+            gradle :app:assembleRelease :app:bundleRelease --no-daemon --stacktrace 2>&1 | tee build.log && exit 0
+            grep -qE "Could not (GET|download|get resource)" build.log || break
+            [ "$attempt" -lt 3 ] && sleep $((attempt * 60))
+          done
+          exit 1
 
       - name: Verify Release Artifacts
         run: |
