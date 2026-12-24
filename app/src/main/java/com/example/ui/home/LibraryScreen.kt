@@ -196,13 +196,25 @@ fun LibraryScreen(
                     }
                 }
             } else {
-                if (hero != null && docs.size > 1) {
+                if (hero != null) {
                     item {
                         Box(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
                                 .background(Color(0xD914121F)).padding(top = 12.dp, bottom = 6.dp),
                             Alignment.Center,
                         ) { Box(Modifier.size(36.dp, 4.dp).background(soft)) }
+                    }
+                }
+                if (hero != null && docs.size == 1) {
+                    item {
+                        Box(Modifier.fillMaxWidth().background(Color(0xD914121F)).padding(horizontal = 10.dp, vertical = 5.dp)) {
+                            Text(
+                                "+  Add another PDF", color = Color.White,
+                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
+                                    .background(Color.White.copy(alpha = .09f))
+                                    .clickable(onClick = onImportPdfClick).padding(20.dp),
+                            )
+                        }
                     }
                 }
                 items(docs.filter { it.id != hero?.id }, key = { it.id }) { doc ->
@@ -223,7 +235,7 @@ fun LibraryScreen(
                         }
                     }
                 }
-                if (hero != null && docs.size > 1) {
+                if (hero != null) {
                     item { Box(Modifier.fillMaxWidth().fillParentMaxHeight(.3f).background(Color(0xD914121F))) }
                 }
             }
