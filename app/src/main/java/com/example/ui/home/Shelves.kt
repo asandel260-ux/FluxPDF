@@ -1,5 +1,6 @@
 package com.example.ui.home
 
+import com.example.ui.theme.underWhite
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.CreateNewFolder
@@ -76,7 +77,7 @@ fun CentreCard(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 val quiet = Color.White.copy(alpha = .1f)
                 PillButton("Cancel", Modifier.weight(1f), listOf(quiet, quiet), onDismiss)
-                PillButton(confirm, Modifier.weight(1f), listOf(Violet, Pink), onConfirm)
+                PillButton(confirm, Modifier.weight(1f), listOf(Violet.underWhite(), Pink.underWhite()), onConfirm)
             }
         }
     }
@@ -97,7 +98,7 @@ fun EmptyStack(onAdd: () -> Unit) {
         }
         Text("Nothing here yet", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 26.sp)
         Text("Your PDFs will appear here.", color = Soft)
-        PillButton("Add a PDF", Modifier, listOf(Violet, Pink), onAdd)
+        PillButton("Add a PDF", Modifier, listOf(Violet.underWhite(), Pink.underWhite()), onAdd)
     }
 }
 
