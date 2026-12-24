@@ -147,10 +147,6 @@ fun ReaderScreen(
     var showNavSheet by remember { mutableStateOf(false) }
     var showSearchSheet by remember { mutableStateOf(false) }
     var showFind by remember { mutableStateOf(false) }
-    BackHandler(enabled = showFind) {
-        showFind = false
-        viewModel.clearSearch()
-    }
     var showDisplaySheet by remember { mutableStateOf(false) }
     var showInspectorSheet by remember { mutableStateOf(false) }
     var showJumpDialog by remember { mutableStateOf(false) }
@@ -177,6 +173,10 @@ fun ReaderScreen(
     // Back handler exits annotation mode or zoom first before returning to Library
     BackHandler {
         when {
+            showFind -> {
+                showFind = false
+                viewModel.clearSearch()
+            }
             uiState.activeTool != ActiveAnnotationTool.NONE -> {
                 viewModel.selectAnnotationTool(ActiveAnnotationTool.NONE)
                 showAnnotateStrip = false
