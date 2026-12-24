@@ -330,7 +330,6 @@ class FluxPdfDocumentSession private constructor(
         if (embedded.count { !it.isWhitespace() } >= 24) return embedded
         ocrCache[pageIndex]?.let { return it }
         if (closed.get() || pageIndex !in 0 until pageCount) return embedded
-        if (withContext(renderDispatcher) { isBlankPage(pageIndex) }) return embedded
         val bmp = withContext(renderDispatcher) { renderPageLocked(pageIndex, 1600) } ?: return embedded
         return withContext(Dispatchers.IO) {
             try {
@@ -424,16 +423,6 @@ class FluxPdfDocumentSession private constructor(
                 memoryDeltaMb = memDeltaMb,
             )
         }
-
-    /** A tiny render is enough to tell an empty page from a scanned one. */
-    private fun isBlankPage(pageIndex: Int): Boolean {
-        val small = renderPageLocked(pageIndex, 96) ?: return false
-        val pixels = IntArray(small.width * small.height)
-        small.getPixels(pixels, 0, small.width, 0, 0, small.width, small.height)
-        return pixels.all {
-            (it ushr 24) < 8 || (((it shr 16) and 255) >= 250 && ((it shr 8) and 255) >= 250 && (it and 255) >= 250)
-        }
-    }
 
     private fun renderPageLocked(
         pageIndex: Int,

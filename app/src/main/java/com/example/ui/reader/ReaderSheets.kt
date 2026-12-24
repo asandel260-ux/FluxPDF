@@ -2,7 +2,6 @@
 
 package com.example.ui.reader
 
-import androidx.compose.foundation.border
 import androidx.compose.ui.draw.scale
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.unit.sp
@@ -582,14 +581,14 @@ fun SearchBottomSheet(
             )
 
             Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column {
                 listOf(
                     Triple("Match case", options.caseSensitive, options.copy(caseSensitive = !options.caseSensitive)),
                     Triple("Whole word", options.wholeWord, options.copy(wholeWord = !options.wholeWord)),
                     Triple("Regex", options.useRegex, options.copy(useRegex = !options.useRegex)),
                 ).forEach { (label, on, next) ->
                     Row(Modifier.clickable { onOptionsChange(next) }, verticalAlignment = Alignment.CenterVertically) {
-                        androidx.compose.material3.Checkbox(on, { onOptionsChange(next) }, Modifier.size(34.dp))
+                        androidx.compose.material3.Checkbox(checked = on, onCheckedChange = { onOptionsChange(next) })
                         Text(label, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
@@ -613,7 +612,7 @@ fun SearchBottomSheet(
                     )
                 } else {
                     Text(
-                        text = "${p.hits.size} matches  •  ${p.scannedPages} of ${p.totalPages} pages searched",
+                        text = "${p.hits.size} matches across ${p.scannedPages}/${p.totalPages} pages  •  ${"%.1f".format(p.elapsedMs)} ms",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -738,10 +737,7 @@ fun DisplayOptionsBottomSheet(
                             val chosen = preferences.readingColorMode == mode
                             androidx.compose.foundation.Canvas(
                                 Modifier.fillMaxWidth().height(46.dp)
-                                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).background(paper)
-                                    .border(if (chosen) 2.dp else 1.dp,
-                                        if (chosen) com.example.ui.home.Pink else androidx.compose.ui.graphics.Color.Gray,
-                                        androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
+                                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).background(paper),
                             ) {
                                 for (i in 1..7) drawRect(ink.copy(alpha = .35f),
                                     androidx.compose.ui.geometry.Offset(size.width * .15f, size.height * i / 9f),
@@ -755,7 +751,7 @@ fun DisplayOptionsBottomSheet(
             }
 
             Column {
-                Text("Layout", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Layout", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.height(8.dp))
                 Column {
                     ScrollMode.entries.forEach { mode ->
@@ -773,7 +769,7 @@ fun DisplayOptionsBottomSheet(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
             SheetSwitchRow(
-                label = "Trim margins",
+                label = "Auto Margin Crop",
                 caption = "Trims excess whitespace around text columns",
                 checked = preferences.autoCropMargins,
                 onCheckedChange = onSetAutoCrop,
@@ -796,14 +792,18 @@ fun DisplayOptionsBottomSheet(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text("Text view size", style = MaterialTheme.typography.titleSmall)
+                    Text("Reflow Text Scale", style = MaterialTheme.typography.titleSmall)
                     Text(
                         "${(preferences.reflowFontScale * 100).toInt()}%",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }
-                com.example.ui.home.SlimSlider(preferences.reflowFontScale, onSetReflowFontScale, 0.85f..1.80f)
+                Slider(
+                    value = preferences.reflowFontScale,
+                    onValueChange = onSetReflowFontScale,
+                    valueRange = 0.85f..1.80f,
+                )
             }
         }
     }
@@ -823,6 +823,7 @@ private fun SheetSwitchRow(
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.titleSmall)
+            Text(caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Switch(modifier = Modifier.scale(.7f), checked = checked, onCheckedChange = onCheckedChange)
     }
