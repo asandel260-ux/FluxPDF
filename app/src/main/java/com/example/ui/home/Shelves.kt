@@ -1,5 +1,10 @@
 package com.example.ui.home
 
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.CreateNewFolder
+import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.Icons
 import android.content.Context
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -139,8 +144,27 @@ fun Shelf(
 }
 
 @Composable
-private fun MenuLine(label: String, onClick: () -> Unit) {
-    Text(label, color = Color.White, modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(12.dp))
+private fun MenuLine(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 13.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, Modifier.size(20.dp), Color.White)
+        Text(label, color = Color.White)
+    }
+}
+
+private fun sharePdf(context: Context, doc: DocumentEntity) {
+    runCatching {
+        val uri = androidx.core.content.FileProvider.getUriForFile(
+            context, "${context.packageName}.fileprovider", java.io.File(doc.localFilePath))
+        val send = android.content.Intent(android.content.Intent.ACTION_SEND)
+            .setType("application/pdf")
+            .putExtra(android.content.Intent.EXTRA_STREAM, uri)
+            .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        context.startActivity(android.content.Intent.createChooser(send, "Share PDF"))
+    }
 }
 
 /** Press-and-hold menu: the cover lifts to the middle with its actions underneath. */
@@ -159,7 +183,9 @@ fun LiftedMenu(
             DocArt(doc.title, Modifier.size(170.dp, 230.dp).clip(RoundedCornerShape(24.dp)))
             Text(displayTitle(doc.title), color = Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             Text("${doc.pageCount} pages · ${formatFileSize(doc.fileSizeBytes)}", color = Soft, fontSize = 12.sp)
-            MenuLine(if (doc.isPinned) "Unpin" else "Pin to top", onPin)
+            val context = androidx.compose.ui.platform.LocalContext.current
+            Column(Modifier.widthIn(max = 300.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Panel).padding(vertical = 4.dp)) {
+                MenuLine(Icons.Default.PushPin, if (doc.isPinned) "Unpin" else "Pin to top", onPin)
             categories.names().forEach { name ->
                 Row(
                     Modifier.fillMaxWidth().clickable { categories.toggle(name, doc.id) },
@@ -173,8 +199,10 @@ fun LiftedMenu(
                     Text(name, color = Color.White)
                 }
             }
-            MenuLine("+ New category", onNewCategory)
-            MenuLine("Delete", onDelete)
+                MenuLine(Icons.Default.CreateNewFolder, "New category", onNewCategory)
+                MenuLine(Icons.Default.Share, "Share") { sharePdf(context, doc) }
+                MenuLine(Icons.Default.Delete, "Delete", onDelete)
+            }
         }
     }
 }

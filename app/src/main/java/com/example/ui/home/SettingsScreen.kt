@@ -67,8 +67,8 @@ fun SettingsScreen(
         item { Text("Appearance", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         item {
             GlassCard {
-                ChoiceLine("Theme", preferences.appThemeMode.label, AppThemeMode.entries, { it.label }, onSetAppThemeMode)
-                ChoiceLine("Page colour", preferences.readingColorMode.shortLabel, ReadingColorMode.entries, { it.label }, onSetReadingColorMode)
+                ChoiceLine("Theme", preferences.appThemeMode.label, preferences.appThemeMode, AppThemeMode.entries, { it.label }, onSetAppThemeMode)
+                ChoiceLine("Page colour", preferences.readingColorMode.shortLabel, preferences.readingColorMode, ReadingColorMode.entries, { it.label }, onSetReadingColorMode)
             }
         }
         item { Text("Reading", color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -77,16 +77,16 @@ fun SettingsScreen(
                 ToggleLine("Trim margins", preferences.autoCropMargins, onSetAutoCrop)
                 ToggleLine("Keep screen awake", preferences.keepScreenOn, onSetKeepScreenOn)
                 ToggleLine("Volume keys turn pages", preferences.volumeKeyNavigation, onSetVolumeKeyNav)
-                ChoiceLine("Layout", preferences.scrollMode.label, ScrollMode.entries, { it.label }, onSetScrollMode)
+                ChoiceLine("Layout", preferences.scrollMode.label, preferences.scrollMode, ScrollMode.entries, { it.label }, onSetScrollMode)
                 SettingLine("Text view size", {}) { Text("${(preferences.reflowFontScale * 100).toInt()}%") }
-                androidx.compose.material3.Slider(value = preferences.reflowFontScale, onValueChange = onSetReflowFontScale, valueRange = 0.85f..1.80f)
+                SlimSlider(preferences.reflowFontScale, onSetReflowFontScale, 0.85f..1.80f)
             }
         }
         item { Text("Performance and storage", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         item {
             GlassCard {
                 ToggleLine("Performance readout", preferences.showTelemetryHud, onSetShowTelemetryHud)
-                ChoiceLine("Memory use", preferences.hardwareTierOverride.label.substringBefore(" ("), HardwareTierPreference.entries, { it.label }, onSetHardwareTierOverride)
+                ChoiceLine("Memory use", preferences.hardwareTierOverride.label.substringBefore(" ("), preferences.hardwareTierOverride, HardwareTierPreference.entries, { it.label }, onSetHardwareTierOverride)
                 SettingLine("Clear cache", onClearCaches) { Text("$diskCacheKb KB  ›", color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }

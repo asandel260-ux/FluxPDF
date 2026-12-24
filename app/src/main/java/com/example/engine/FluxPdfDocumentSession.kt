@@ -322,12 +322,15 @@ class FluxPdfDocumentSession private constructor(
     }
 
     private val ocrCache = ConcurrentHashMap<Int, String>()
+    @Volatile private var hasTextLayer = false
     private val recognizer = lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
 
     /** Embedded text if the page has any, otherwise on-device OCR (Latin script). */
     suspend fun extractPageText(pageIndex: Int): String {
         val embedded = embeddedPageText(pageIndex)
-        if (embedded.count { !it.isWhitespace() } >= 24) return embedded
+        val letters = embedded.count { !it.isWhitespace() }
+        if (letters >= 200) hasTextLayer = true
+        if (letters >= 24 || hasTextLayer) return embedded
         ocrCache[pageIndex]?.let { return it }
         if (closed.get() || pageIndex !in 0 until pageCount) return embedded
         val bmp = withContext(renderDispatcher) { renderPageLocked(pageIndex, 1600) } ?: return embedded
