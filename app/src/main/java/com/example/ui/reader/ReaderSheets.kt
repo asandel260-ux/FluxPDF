@@ -2,6 +2,8 @@
 
 package com.example.ui.reader
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.verticalScroll
 import android.graphics.Bitmap
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -577,22 +579,17 @@ fun SearchBottomSheet(
             )
 
             Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = options.caseSensitive,
-                    onClick = { onOptionsChange(options.copy(caseSensitive = !options.caseSensitive)) },
-                    label = { Text("Aa Case") },
-                )
-                FilterChip(
-                    selected = options.wholeWord,
-                    onClick = { onOptionsChange(options.copy(wholeWord = !options.wholeWord)) },
-                    label = { Text("Whole Word") },
-                )
-                FilterChip(
-                    selected = options.useRegex,
-                    onClick = { onOptionsChange(options.copy(useRegex = !options.useRegex)) },
-                    label = { Text("Regex .*") },
-                )
+            Column {
+                listOf(
+                    Triple("Match case", options.caseSensitive, options.copy(caseSensitive = !options.caseSensitive)),
+                    Triple("Whole word", options.wholeWord, options.copy(wholeWord = !options.wholeWord)),
+                    Triple("Regex", options.useRegex, options.copy(useRegex = !options.useRegex)),
+                ).forEach { (label, on, next) ->
+                    Row(Modifier.clickable { onOptionsChange(next) }, verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.Checkbox(checked = on, onCheckedChange = { onOptionsChange(next) })
+                        Text(label, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
             }
 
             progress?.let { p ->
@@ -704,32 +701,48 @@ fun DisplayOptionsBottomSheet(
     onSetReflowFontScale: (Float) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface,
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+    androidx.compose.material3.Surface(
+        color = com.example.ui.home.Panel,
+        contentColor = androidx.compose.ui.graphics.Color(0xFFF4F3F8),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = .14f)),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                .verticalScroll(androidx.compose.foundation.rememberScrollState())
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text("Display", style = MaterialTheme.typography.headlineMedium)
 
             Column {
-                Text("Page colour", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                Text("How pages look", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(8.dp))
-                androidx.compose.foundation.layout.FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     ReadingColorMode.entries.forEach { mode ->
-                        FilterChip(
-                            selected = preferences.readingColorMode == mode,
-                            onClick = { onSetReadingColorMode(mode) },
-                            label = { Text(mode.shortLabel) },
-                            modifier = Modifier.testTag("optical_${mode.name.lowercase()}"),
-                        )
+                        val paper = androidx.compose.ui.graphics.Color(when (mode.name) {
+                            "ORIGINAL" -> 0xFFF4F2EE; "SEPIA" -> 0xFFE9DCC0; "MIDNIGHT" -> 0xFF171A2A
+                            "OLED_DARK" -> 0xFF000000; else -> 0xFFFFFFFF
+                        })
+                        val ink = if (mode.name == "MIDNIGHT" || mode.name == "OLED_DARK") androidx.compose.ui.graphics.Color.White else androidx.compose.ui.graphics.Color.Black
+                        Column(
+                            Modifier.weight(1f).clickable { onSetReadingColorMode(mode) }.testTag("optical_${mode.name.lowercase()}"),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            val chosen = preferences.readingColorMode == mode
+                            androidx.compose.foundation.Canvas(
+                                Modifier.fillMaxWidth().height(70.dp)
+                                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).background(paper),
+                            ) {
+                                for (i in 1..7) drawRect(ink.copy(alpha = .35f),
+                                    androidx.compose.ui.geometry.Offset(size.width * .15f, size.height * i / 9f),
+                                    androidx.compose.ui.geometry.Size(size.width * .7f, 2.dp.toPx()))
+                            }
+                            Text(mode.shortLabel, fontSize = 10.sp, maxLines = 1,
+                                color = if (chosen) com.example.ui.home.Pink else androidx.compose.ui.graphics.Color(0xFFA9A6BC))
+                        }
                     }
                 }
             }
@@ -737,16 +750,15 @@ fun DisplayOptionsBottomSheet(
             Column {
                 Text("Layout", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.height(8.dp))
-                androidx.compose.foundation.layout.FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
+                Column {
                     ScrollMode.entries.forEach { mode ->
-                        FilterChip(
-                            selected = preferences.scrollMode == mode,
-                            onClick = { onSetScrollMode(mode) },
-                            label = { Text(mode.label) },
-                            modifier = Modifier.testTag("layout_${mode.name.lowercase()}"),
-                        )
+                        Row(
+                            Modifier.fillMaxWidth().clickable { onSetScrollMode(mode) }.testTag("layout_${mode.name.lowercase()}"),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            androidx.compose.material3.RadioButton(selected = preferences.scrollMode == mode, onClick = { onSetScrollMode(mode) })
+                            Text(mode.label, style = MaterialTheme.typography.bodyMedium)
+                        }
                     }
                 }
             }
@@ -792,6 +804,7 @@ fun DisplayOptionsBottomSheet(
             }
         }
     }
+}
 }
 
 @Composable

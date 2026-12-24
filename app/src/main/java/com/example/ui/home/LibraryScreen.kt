@@ -128,9 +128,13 @@ fun LibraryScreen(
     onBenchmarkDocument: (DocumentEntity) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val categories = remember { Categories(context) }
     var menuFor by remember { mutableStateOf<DocumentEntity?>(null) }
-    var tagFor by remember { mutableStateOf<DocumentEntity?>(null) }
     var deleting by remember { mutableStateOf<DocumentEntity?>(null) }
+    var removing by remember { mutableStateOf<String?>(null) }
+    var newName by remember { mutableStateOf<String?>(null) }
+    var newFor by remember { mutableStateOf<DocumentEntity?>(null) }
     val docs = uiState.filteredDocuments
     val hero = if (listOnly || searching) null else uiState.continueReadingDoc ?: docs.firstOrNull()
     val soft = Color.White.copy(alpha = .72f)
@@ -146,8 +150,11 @@ fun LibraryScreen(
                     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                         Text(if (listOnly) "Library" else "FluxPDF", color = Color.White, fontWeight = FontWeight.Bold,
                             fontSize = if (listOnly) 30.sp else 19.sp)
-                        IconButton(onImportPdfClick, Modifier.testTag("open_pdf_fab")) {
-                            Icon(Icons.Default.Add, "Add PDF", tint = Color.White)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (listOnly) TextButton({ newFor = null; newName = "" }) { Text("New category", color = Pink) }
+                            IconButton(onImportPdfClick, Modifier.testTag("open_pdf_fab")) {
+                                Icon(Icons.Default.Add, "Add PDF", tint = Color.White)
+                            }
                         }
                     }
                     if (uiState.isImporting) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Pink)
@@ -160,17 +167,6 @@ fun LibraryScreen(
                         shape = RoundedCornerShape(50),
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    if (listOnly) Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
-                        val chip = FilterChipDefaults.filterChipColors(labelColor = soft,
-                            selectedContainerColor = Color.White, selectedLabelColor = Night)
-                        LibraryFilter.entries.forEach {
-                            FilterChip(uiState.activeFilter == it, { onFilterChange(it) }, { Text(it.label) }, colors = chip)
-                        }
-                        TextButton({
-                            val all = LibrarySort.entries
-                            onSortChange(all[(uiState.sortOrder.ordinal + 1) % all.size])
-                        }) { Text("Sort: ${uiState.sortOrder.label}", color = Pink) }
-                    }
                     if (hero != null) {
                         Spacer(Modifier.height(180.dp))
                         Column(Modifier.clickable { onOpenDocument(hero.id) }, Arrangement.spacedBy(8.dp)) {
@@ -184,53 +180,78 @@ fun LibraryScreen(
                             }
                         }
                     }
-                    if (docs.isEmpty()) Text("Tap + to add a PDF.", color = soft)
                 }
             }
-            items(docs.filter { it.id != hero?.id }, key = { it.id }) { doc ->
-                Row(
-                    Modifier.padding(horizontal = 10.dp, vertical = 5.dp).fillMaxWidth()
-                        .clip(RoundedCornerShape(22.dp)).background(Color.White.copy(alpha = .09f))
-                        .combinedClickable(onClick = { onOpenDocument(doc.id) }, onLongClick = { menuFor = doc })
-                        .padding(9.dp),
-                    Arrangement.spacedBy(12.dp),
-                    Alignment.CenterVertically,
-                ) {
-                    DocArt(doc.title, Modifier.size(52.dp, 70.dp).clip(RoundedCornerShape(11.dp)))
-                    Column(Modifier.weight(1f)) {
-                        Text(displayTitle(doc.title), color = Color.White, fontWeight = FontWeight.SemiBold,
-                            maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text("${doc.pageCount} pages", color = soft, fontSize = 12.sp)
+            if (docs.isEmpty()) {
+                item {
+                    if (uiState.documents.isEmpty()) EmptyStack(onImportPdfClick)
+                    else Text("Nothing matches.", color = soft, modifier = Modifier.padding(18.dp))
+                }
+            } else if (listOnly && !searching) {
+                item { Shelf("All", docs, onOpenDocument, { menuFor = it }) }
+                items(categories.names()) { name ->
+                    Shelf(name, docs.filter { categories.contains(name, it.id) }, onOpenDocument, { menuFor = it }) {
+                        removing = name
                     }
-                    DropdownMenu(menuFor?.id == doc.id, { menuFor = null }) {
-                        DropdownMenuItem({ Text(if (doc.isPinned) "Unpin" else "Pin") }, { menuFor = null; onTogglePin(doc) })
-                        DropdownMenuItem({ Text("Set collection") }, { menuFor = null; tagFor = doc })
-                        DropdownMenuItem({ Text("Delete from library") }, { menuFor = null; deleting = doc })
+                }
+            } else {
+                items(docs.filter { it.id != hero?.id }, key = { it.id }) { doc ->
+                    Row(
+                        Modifier.padding(horizontal = 10.dp, vertical = 5.dp).fillMaxWidth()
+                            .clip(RoundedCornerShape(22.dp)).background(Color.White.copy(alpha = .09f))
+                            .combinedClickable(onClick = { onOpenDocument(doc.id) }, onLongClick = { menuFor = doc })
+                            .padding(9.dp),
+                        Arrangement.spacedBy(12.dp),
+                        Alignment.CenterVertically,
+                    ) {
+                        DocArt(doc.title, Modifier.size(52.dp, 70.dp).clip(RoundedCornerShape(11.dp)))
+                        Column(Modifier.weight(1f)) {
+                            Text(displayTitle(doc.title), color = Color.White, fontWeight = FontWeight.SemiBold,
+                                maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text("${doc.pageCount} pages", color = soft, fontSize = 12.sp)
+                        }
                     }
                 }
             }
         }
     }
 
-    deleting?.let { doc ->
-        AlertDialog(
-            onDismissRequest = { deleting = null },
-            title = { Text("Delete from library?") },
-            text = { Text("“${doc.title}” and its notes and bookmarks will be removed from FluxPDF.") },
-            confirmButton = { TextButton({ onDeleteDocument(doc); deleting = null }) { Text("Delete") } },
-            dismissButton = { TextButton({ deleting = null }) { Text("Cancel") } },
+    menuFor?.let { held ->
+        val doc = uiState.documents.firstOrNull { it.id == held.id } ?: held
+        LiftedMenu(
+            doc, categories,
+            onDismiss = { menuFor = null },
+            onPin = { onTogglePin(doc) },
+            onDelete = { menuFor = null; deleting = doc },
+            onNewCategory = { newFor = doc; newName = "" },
         )
     }
-
-    tagFor?.let { doc ->
-        var tag by remember(doc.id) { mutableStateOf(doc.collectionTag) }
-        AlertDialog(
-            onDismissRequest = { tagFor = null },
-            title = { Text("Collection") },
-            text = { OutlinedTextField(tag, { tag = it }, singleLine = true) },
-            confirmButton = { TextButton({ onSetCollectionTag(doc.id, tag.trim()); tagFor = null }) { Text("Save") } },
-            dismissButton = { TextButton({ tagFor = null }) { Text("Cancel") } },
-        )
+    newName?.let { typed ->
+        CentreCard(
+            "New category", "Create",
+            onConfirm = {
+                val name = typed.trim()
+                if (name.isNotEmpty() && !name.equals("All", ignoreCase = true)) {
+                    categories.add(name)
+                    newFor?.let { if (!categories.contains(name, it.id)) categories.toggle(name, it.id) }
+                    newName = null
+                }
+            },
+            onDismiss = { newName = null },
+        ) {
+            OutlinedTextField(typed, { newName = it }, singleLine = true,
+                textStyle = TextStyle(color = Color.White), placeholder = { Text("Name", color = soft) })
+        }
+    }
+    deleting?.let { doc ->
+        CentreCard("Delete this document?", "Delete", { onDeleteDocument(doc); deleting = null }, { deleting = null }) {
+            Text("“${displayTitle(doc.title)}” and its notes and bookmarks are removed.", color = soft)
+        }
+    }
+    removing?.let { name ->
+        CentreCard("Delete “$name”?", "Delete", { categories.remove(name); removing = null }, { removing = null }) {
+            Text("Its PDFs stay in All.", color = soft)
+        }
     }
 }
 

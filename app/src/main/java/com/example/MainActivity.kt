@@ -1,5 +1,6 @@
 package com.example
 
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Home
@@ -189,6 +190,13 @@ private fun FluxPdfRootApp(
 
     FluxPdfTheme(darkTheme = darkTheme) {
         val openDocId = activeDocumentId
+        val view = androidx.compose.ui.platform.LocalView.current
+        val lightBars = openDocId == null && currentTab == HomeTab.SETTINGS && !darkTheme
+        androidx.compose.runtime.SideEffect {
+            (view.context as? android.app.Activity)?.window?.let {
+                androidx.core.view.WindowCompat.getInsetsController(it, view).isAppearanceLightStatusBars = lightBars
+            }
+        }
         if (openDocId != null) {
             val readerViewModel: ReaderViewModel = viewModel(
                 key = "reader_$openDocId",
@@ -211,7 +219,7 @@ private fun FluxPdfRootApp(
                 val useNavRail = maxWidth >= 700.dp
 
                 Scaffold(
-                    containerColor = MaterialTheme.colorScheme.background,
+                    containerColor = if (currentTab == HomeTab.SETTINGS) MaterialTheme.colorScheme.background else com.example.ui.home.Night,
                     snackbarHost = { SnackbarHost(snackbarHostState) },
                     bottomBar = {
                         if (!useNavRail) {
@@ -234,7 +242,8 @@ private fun FluxPdfRootApp(
                     Row(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(bottom = innerPadding.calculateBottomPadding()),
+                            .padding(bottom = innerPadding.calculateBottomPadding())
+                                .then(if (currentTab == HomeTab.SETTINGS) Modifier.statusBarsPadding() else Modifier),
                     ) {
                         if (useNavRail) {
                             NavigationRail(
