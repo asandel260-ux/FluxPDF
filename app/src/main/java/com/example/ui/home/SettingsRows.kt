@@ -36,15 +36,25 @@ fun SettingLine(label: String, onClick: () -> Unit, end: @Composable () -> Unit)
 }
 
 @Composable
-fun <T> ChoiceLine(label: String, value: String, entries: List<T>, name: (T) -> String, pick: (T) -> Unit) {
+fun <T> ChoiceLine(label: String, value: String, current: T, entries: List<T>, name: (T) -> String, pick: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         SettingLine(label, { open = true }) {
             Text("$value  ›", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
         }
-        DropdownMenu(open, { open = false }) {
-            entries.forEach { entry ->
-                DropdownMenuItem({ Text(name(entry)) }, { open = false; pick(entry) })
+        if (open) {
+            androidx.compose.ui.window.Dialog(onDismissRequest = { open = false }) {
+                Column(Modifier.clip(RoundedCornerShape(30.dp)).background(Panel).padding(18.dp)) {
+                    Text(label, color = androidx.compose.ui.graphics.Color.White, fontSize = 18.sp)
+                    entries.forEach { entry ->
+                        val choose = { open = false; pick(entry) }
+                        Row(Modifier.fillMaxWidth().clickable(onClick = choose), verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(entry == current, choose, colors = RadioButtonDefaults.colors(
+                                selectedColor = Pink, unselectedColor = androidx.compose.ui.graphics.Color.LightGray))
+                            Text(name(entry), color = androidx.compose.ui.graphics.Color.White)
+                        }
+                    }
+                }
             }
         }
     }

@@ -176,8 +176,7 @@ fun LibraryScreen(
                             Text(displayTitle(hero.title), color = Color.White, fontSize = 36.sp, lineHeight = 40.sp,
                                 fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                LinearProgressIndicator(progress = { hero.progressFraction }, modifier = Modifier.weight(1f),
-                                    color = Pink, trackColor = Color.White.copy(alpha = .25f))
+                                SlimBar(hero.progressFraction, Modifier.weight(1f))
                                 Text("p. ${hero.lastPageIndex + 1}", color = soft, fontSize = 12.sp)
                             }
                         }
@@ -197,7 +196,7 @@ fun LibraryScreen(
                     }
                 }
             } else {
-                if (hero != null) {
+                if (hero != null && docs.size > 1) {
                     item {
                         Box(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
@@ -223,6 +222,9 @@ fun LibraryScreen(
                             Text("${doc.pageCount} pages", color = soft, fontSize = 12.sp)
                         }
                     }
+                }
+                if (hero != null && docs.size > 1) {
+                    item { Box(Modifier.fillMaxWidth().fillParentMaxHeight(.3f).background(Color(0xD914121F))) }
                 }
             }
         }

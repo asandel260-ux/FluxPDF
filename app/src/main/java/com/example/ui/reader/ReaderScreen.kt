@@ -2,6 +2,7 @@
 
 package com.example.ui.reader
 
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -172,6 +173,10 @@ fun ReaderScreen(
     // Back handler exits annotation mode or zoom first before returning to Library
     BackHandler {
         when {
+            showFind -> {
+                showFind = false
+                viewModel.clearSearch()
+            }
             uiState.activeTool != ActiveAnnotationTool.NONE -> {
                 viewModel.selectAnnotationTool(ActiveAnnotationTool.NONE)
                 showAnnotateStrip = false
@@ -629,12 +634,12 @@ fun ReaderScreen(
                             panOffset = Offset.Zero
                         },
                         shape = RoundedCornerShape(20.dp),
-                        color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.90f),
+                        color = com.example.ui.home.Panel,
                     ) {
                         Text(
                             text = "${(zoomScale * 100).roundToInt()}%  •  Reset",
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.inverseOnSurface,
+                            color = Color.White,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                         )
                     }
@@ -642,7 +647,7 @@ fun ReaderScreen(
 
                 // Floating Top Editorial Chrome Bar
                 AnimatedVisibility(
-                    visible = uiState.isChromeVisible,
+                    visible = uiState.isChromeVisible && !showFind,
                     enter = slideInVertically { -it } + fadeIn(),
                     exit = slideOutVertically { -it } + fadeOut(),
                     modifier = Modifier.align(Alignment.TopCenter),
@@ -702,23 +707,6 @@ fun ReaderScreen(
                                         )
                                     }
                                 }
-                                IconButton(onClick = { viewModel.shareOriginalPdf() }, modifier = Modifier.testTag("reader_share_button")) {
-                                    Icon(Icons.Default.Share, "Share")
-                                }
-                                IconButton(
-                                    onClick = { viewModel.toggleReflowMode() },
-                                    modifier = Modifier.testTag("reader_reflow_button"),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Subject,
-                                        contentDescription = "Toggle text reflow mode",
-                                        tint = if (uiState.isReflowMode) {
-                                            MaterialTheme.colorScheme.primary
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurface
-                                        },
-                                    )
-                                }
                                 IconButton(
                                     onClick = { viewModel.toggleCurrentPageBookmark() },
                                     modifier = Modifier.testTag("reader_bookmark_button"),
@@ -737,60 +725,24 @@ fun ReaderScreen(
                                         },
                                     )
                                 }
-                                IconButton(
-                                    onClick = { showInspectorSheet = true },
-                                    modifier = Modifier.testTag("reader_inspector_button"),
-                                ) {
-                                    Icon(Icons.Default.Info, contentDescription = "Document inspector")
+                                var more by remember { mutableStateOf(false) }
+                                Box {
+                                    IconButton(onClick = { more = true }, modifier = Modifier.testTag("reader_more_button")) {
+                                        Icon(Icons.Default.MoreVert, "More")
+                                    }
+                                    androidx.compose.material3.DropdownMenu(more, { more = false }) {
+                                        listOf<Pair<String, () -> Unit>>(
+                                            "Share" to { viewModel.shareOriginalPdf() },
+                                            "Text view" to { viewModel.toggleReflowMode() },
+                                            "Document info" to { showInspectorSheet = true },
+                                        ).forEach { (label, act) ->
+                                            androidx.compose.material3.DropdownMenuItem({ Text(label) }, { more = false; act() })
+                                        }
+                                    }
                                 }
                             }
                         }
 
-                        // Active Search Match Stepper Strip
-                        val activeHits = uiState.searchProgress?.hits.orEmpty()
-                        if (uiState.searchQuery.isNotBlank() && activeHits.isNotEmpty()) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.primaryContainer,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 14.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(
-                                        text = "\"${uiState.searchQuery}\"  •  ${(uiState.activeSearchHitIndex + 1).coerceAtLeast(1)} / ${activeHits.size}",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        modifier = Modifier.weight(1f),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    IconButton(onClick = { viewModel.stepSearchHit(-1) }) {
-                                        Icon(
-                                            Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                                            contentDescription = "Previous search match",
-                                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        )
-                                    }
-                                    IconButton(onClick = { viewModel.stepSearchHit(1) }) {
-                                        Icon(
-                                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                            contentDescription = "Next search match",
-                                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        )
-                                    }
-                                    IconButton(onClick = { viewModel.clearSearch() }) {
-                                        Icon(
-                                            Icons.Default.Close,
-                                            contentDescription = "Close search bar",
-                                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        )
-                                    }
-                                }
-                            }
-                        }
                     }
                 }
 
@@ -947,11 +899,10 @@ fun ReaderScreen(
 
         SnackbarHost(
             hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(bottom = 120.dp),
-        )
+            modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 72.dp),
+        ) { data ->
+            androidx.compose.material3.Snackbar(data, containerColor = com.example.ui.home.Panel, contentColor = Color.White)
+        }
     }
 }
 
@@ -1099,22 +1050,19 @@ private fun SplitDock(
                 }
             }
         }
-        if (pageCount > 1) {
+        if (pageCount > 1 && !marking) {
             Row(Modifier.fillMaxWidth().clip(pill).background(panel).padding(horizontal = 16.dp).height(40.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text("${(scrub?.roundToInt() ?: uiState.currentPageIndex) + 1} / $pageCount", fontSize = 12.sp,
                     color = Color.White, modifier = Modifier.testTag("reader_page_counter"))
                 Spacer(Modifier.width(12.dp))
-                Slider(
-                    value = scrub ?: uiState.currentPageIndex.toFloat(),
-                    onValueChange = { scrub = it },
-                    onValueChangeFinished = {
-                        scrub?.let { viewModel.jumpToPage(it.roundToInt(), recordHistory = true) }
-                        scrub = null
-                    },
-                    valueRange = 0f..(pageCount - 1).toFloat(),
-                    modifier = Modifier.weight(1f).testTag("reader_page_scrubber"),
-                )
+                com.example.ui.home.SlimSlider(
+                    scrub ?: uiState.currentPageIndex.toFloat(), { scrub = it }, 0f..(pageCount - 1).toFloat(),
+                    Modifier.weight(1f).testTag("reader_page_scrubber"),
+                ) {
+                    scrub?.let { viewModel.jumpToPage(it.roundToInt(), recordHistory = true) }
+                    scrub = null
+                }
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp),
