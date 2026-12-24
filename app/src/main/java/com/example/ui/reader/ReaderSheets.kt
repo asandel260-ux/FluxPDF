@@ -547,7 +547,6 @@ fun SearchBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
@@ -555,7 +554,6 @@ fun SearchBottomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxHeight(.95f)
-                .fillMaxHeight(0.80f)
                 .padding(horizontal = 16.dp),
         ) {
             Text(
