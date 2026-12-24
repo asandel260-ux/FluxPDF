@@ -153,17 +153,19 @@ class FluxPdfBinaryParser private constructor(
 
         val pageObjId = pageObjectIds[pageIndex]
         val pageBody = readObjectAsString(pageObjId) ?: return ""
-        val cmap = extractPageToUnicodeMap(pageBody)
+        val fonts = extractPageFontMaps(pageBody)
 
         val contentRefs = extractContentRefs(pageBody)
         val sb = StringBuilder(1024)
         for (refId in contentRefs) {
             val rawStream = readObjectStreamBytes(refId) ?: continue
-            extractTextFromContentStream(rawStream, cmap, sb)
+            extractTextFromContentStream(rawStream, fonts, sb)
             sb.append('\n')
         }
 
         val cleaned = sb.toString()
+            .replace("\uFB00", "ff").replace("\uFB01", "fi").replace("\uFB02", "fl")
+            .replace("\uFB03", "ffi").replace("\uFB04", "ffl")
             .replace(Regex("[ \\t]+"), " ")
             .replace(Regex(" ?\\n ?"), "\n")
             .replace(Regex("\\n{3,}"), "\n\n")
@@ -456,8 +458,8 @@ class FluxPdfBinaryParser private constructor(
         return refs
     }
 
-    private fun extractPageToUnicodeMap(pageBody: String): Map<Int, String> {
-        val map = HashMap<Int, String>()
+    private fun extractPageFontMaps(pageBody: String): Map<String, Map<Int, String>> {
+        val fonts = HashMap<String, Map<Int, String>>()
         val resourcesBody = run {
             val resRef = extractRef(pageBody, "/Resources")
             if (resRef > 0) readObjectAsString(resRef) ?: pageBody else pageBody
@@ -466,20 +468,18 @@ class FluxPdfBinaryParser private constructor(
             val fontRef = extractRef(resourcesBody, "/Font")
             if (fontRef > 0) readObjectAsString(fontRef) ?: resourcesBody else resourcesBody
         }
-        val fontRefs = Regex("/F\\w*\\s+(\\d+)\\s+\\d+\\s+R").findAll(fontDictBody)
-            .mapNotNull { it.groupValues[1].toIntOrNull() }
-            .distinct()
-            .take(16)
-
-        for (fRef in fontRefs) {
-            val fontObj = readObjectAsString(fRef) ?: continue
+        val entries = Regex("/([^\\s/<>\\[\\]()]+)\\s+(\\d+)\\s+\\d+\\s+R").findAll(fontDictBody).take(64)
+        for (entry in entries) {
+            val fontObj = entry.groupValues[2].toIntOrNull()?.let { readObjectAsString(it) } ?: continue
             val toUniRef = extractRef(fontObj, "/ToUnicode")
             if (toUniRef > 0) {
                 val cmapBytes = readObjectStreamBytes(toUniRef) ?: continue
+                val map = HashMap<Int, String>()
                 parseToUnicodeCMap(String(cmapBytes, StandardCharsets.ISO_8859_1), map)
+                fonts[entry.groupValues[1]] = map
             }
         }
-        return map
+        return fonts
     }
 
     private fun parseToUnicodeCMap(cmap: String, out: MutableMap<Int, String>) {
@@ -522,9 +522,11 @@ class FluxPdfBinaryParser private constructor(
 
     private fun extractTextFromContentStream(
         stream: ByteArray,
-        cmap: Map<Int, String>,
+        fonts: Map<String, Map<Int, String>>,
         out: StringBuilder,
     ) {
+        var cmap: Map<Int, String> = emptyMap()
+        var fontName = ""
         val len = stream.size
         var i = 0
         var inTextBlock = false
@@ -589,6 +591,20 @@ class FluxPdfBinaryParser private constructor(
                     i += 2
                     continue
                 }
+            }
+
+            // Font selection: "/F8 9.96 Tf"
+            if (b == '/'.code) {
+                var j = i + 1
+                while (j < len && !stream[j].toInt().toChar().let { it.isWhitespace() || it in "/[]<>()" }) j++
+                fontName = String(stream, i + 1, j - i - 1, StandardCharsets.ISO_8859_1)
+                i = j
+                continue
+            }
+            if (b == 'T'.code && i + 1 < len && stream[i + 1] == 'f'.code.toByte()) {
+                cmap = fonts[fontName] ?: emptyMap()
+                i += 2
+                continue
             }
 
             // Literal string: (...)

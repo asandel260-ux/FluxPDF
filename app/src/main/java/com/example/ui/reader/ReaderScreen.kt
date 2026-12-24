@@ -147,6 +147,10 @@ fun ReaderScreen(
     var showNavSheet by remember { mutableStateOf(false) }
     var showSearchSheet by remember { mutableStateOf(false) }
     var showFind by remember { mutableStateOf(false) }
+    BackHandler(enabled = showFind) {
+        showFind = false
+        viewModel.clearSearch()
+    }
     var showDisplaySheet by remember { mutableStateOf(false) }
     var showInspectorSheet by remember { mutableStateOf(false) }
     var showJumpDialog by remember { mutableStateOf(false) }
@@ -643,7 +647,7 @@ fun ReaderScreen(
 
                 // Floating Top Editorial Chrome Bar
                 AnimatedVisibility(
-                    visible = uiState.isChromeVisible,
+                    visible = uiState.isChromeVisible && !showFind,
                     enter = slideInVertically { -it } + fadeIn(),
                     exit = slideOutVertically { -it } + fadeOut(),
                     modifier = Modifier.align(Alignment.TopCenter),

@@ -322,17 +322,15 @@ class FluxPdfDocumentSession private constructor(
     }
 
     private val ocrCache = ConcurrentHashMap<Int, String>()
-    @Volatile private var hasTextLayer = false
     private val recognizer = lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
 
     /** Embedded text if the page has any, otherwise on-device OCR (Latin script). */
     suspend fun extractPageText(pageIndex: Int): String {
         val embedded = embeddedPageText(pageIndex)
-        val letters = embedded.count { !it.isWhitespace() }
-        if (letters >= 200) hasTextLayer = true
-        if (letters >= 24 || hasTextLayer) return embedded
+        if (embedded.count { !it.isWhitespace() } >= 24) return embedded
         ocrCache[pageIndex]?.let { return it }
         if (closed.get() || pageIndex !in 0 until pageCount) return embedded
+        if (withContext(renderDispatcher) { isBlankPage(pageIndex) }) return embedded
         val bmp = withContext(renderDispatcher) { renderPageLocked(pageIndex, 1600) } ?: return embedded
         return withContext(Dispatchers.IO) {
             try {
@@ -426,6 +424,16 @@ class FluxPdfDocumentSession private constructor(
                 memoryDeltaMb = memDeltaMb,
             )
         }
+
+    /** A tiny render is enough to tell an empty page from a scanned one. */
+    private fun isBlankPage(pageIndex: Int): Boolean {
+        val small = renderPageLocked(pageIndex, 96) ?: return false
+        val pixels = IntArray(small.width * small.height)
+        small.getPixels(pixels, 0, small.width, 0, 0, small.width, small.height)
+        return pixels.all {
+            (it ushr 24) < 8 || (((it shr 16) and 255) >= 250 && ((it shr 8) and 255) >= 250 && (it and 255) >= 250)
+        }
+    }
 
     private fun renderPageLocked(
         pageIndex: Int,
