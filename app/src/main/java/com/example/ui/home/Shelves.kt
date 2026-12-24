@@ -100,7 +100,7 @@ fun EmptyStack(onAdd: () -> Unit) {
 @Composable
 fun Shelf(
     name: String, docs: List<DocumentEntity>, onOpen: (Long) -> Unit,
-    onHold: (DocumentEntity) -> Unit, onHoldName: (() -> Unit)? = null,
+    onHold: (DocumentEntity) -> Unit, onAdd: (() -> Unit)? = null, onHoldName: (() -> Unit)? = null,
 ) {
     Column(Modifier.padding(top = 8.dp)) {
         Text(
@@ -108,13 +108,22 @@ fun Shelf(
             modifier = Modifier.padding(horizontal = 18.dp).combinedClickable(onClick = {}, onLongClick = onHoldName),
         )
         if (docs.isEmpty()) {
-            Text("Press and hold a PDF to add it here.", color = Soft, fontSize = 12.sp,
+            Text("Empty so far. Tap Add PDFs.", color = Soft, fontSize = 12.sp,
                 modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp))
         }
         LazyRow(
             contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (onAdd != null) {
+                item {
+                    Box(
+                        Modifier.size(96.dp, 130.dp).clip(RoundedCornerShape(14.dp))
+                            .background(Color.White.copy(alpha = .1f)).clickable(onClick = onAdd),
+                        Alignment.Center,
+                    ) { Text("+ Add PDFs", color = Color.White, fontSize = 12.sp) }
+                }
+            }
             items(docs, key = { it.id }) { doc ->
                 Column(
                     Modifier.width(96.dp)

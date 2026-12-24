@@ -40,7 +40,7 @@ private val FluxLightColorScheme = lightColorScheme(
 
 private val FluxDarkColorScheme = darkColorScheme(
     primary = AccentDark,
-    onPrimary = Color(0xFF251D00),
+    onPrimary = Color(0xFFFFFFFF),
     primaryContainer = AccentContainerDark,
     onPrimaryContainer = OnAccentContainerDark,
     secondary = SlateAccentDark,

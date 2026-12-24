@@ -1,5 +1,6 @@
 package com.example.ui.home
 
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -134,6 +135,7 @@ fun LibraryScreen(
     var deleting by remember { mutableStateOf<DocumentEntity?>(null) }
     var removing by remember { mutableStateOf<String?>(null) }
     var newName by remember { mutableStateOf<String?>(null) }
+    var filling by remember { mutableStateOf<String?>(null) }
     var newFor by remember { mutableStateOf<DocumentEntity?>(null) }
     val docs = uiState.filteredDocuments
     val hero = if (listOnly || searching) null else uiState.continueReadingDoc ?: docs.firstOrNull()
@@ -190,14 +192,24 @@ fun LibraryScreen(
             } else if (listOnly && !searching) {
                 item { Shelf("All", docs, onOpenDocument, { menuFor = it }) }
                 items(categories.names()) { name ->
-                    Shelf(name, docs.filter { categories.contains(name, it.id) }, onOpenDocument, { menuFor = it }) {
+                    Shelf(name, docs.filter { categories.contains(name, it.id) }, onOpenDocument, { menuFor = it }, onAdd = { filling = name }) {
                         removing = name
                     }
                 }
             } else {
+                if (hero != null) {
+                    item {
+                        Box(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
+                                .background(Color(0xD914121F)).padding(top = 12.dp, bottom = 6.dp),
+                            Alignment.Center,
+                        ) { Box(Modifier.size(36.dp, 4.dp).background(soft)) }
+                    }
+                }
                 items(docs.filter { it.id != hero?.id }, key = { it.id }) { doc ->
                     Row(
-                        Modifier.padding(horizontal = 10.dp, vertical = 5.dp).fillMaxWidth()
+                        Modifier.background(if (hero != null) Color(0xD914121F) else Color.Transparent)
+                            .padding(horizontal = 10.dp, vertical = 5.dp).fillMaxWidth()
                             .clip(RoundedCornerShape(22.dp)).background(Color.White.copy(alpha = .09f))
                             .combinedClickable(onClick = { onOpenDocument(doc.id) }, onLongClick = { menuFor = doc })
                             .padding(9.dp),
@@ -241,6 +253,18 @@ fun LibraryScreen(
         ) {
             OutlinedTextField(typed, { newName = it }, singleLine = true,
                 textStyle = TextStyle(color = Color.White), placeholder = { Text("Name", color = soft) })
+        }
+    }
+    filling?.let { name ->
+        CentreCard("Add to $name", "Done", { filling = null }, { filling = null }) {
+            Column(Modifier.height(280.dp).verticalScroll(rememberScrollState())) {
+                uiState.documents.forEach { d ->
+                    Row(Modifier.fillMaxWidth().clickable { categories.toggle(name, d.id) }, verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.Checkbox(categories.contains(name, d.id), { categories.toggle(name, d.id) })
+                        Text(displayTitle(d.title), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
         }
     }
     deleting?.let { doc ->

@@ -2,6 +2,8 @@
 
 package com.example.ui.reader
 
+import androidx.compose.ui.draw.scale
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.verticalScroll
 import android.graphics.Bitmap
@@ -203,7 +205,7 @@ private fun ThumbnailsGridTab(
     onSelectPage: (Int) -> Unit,
 ) {
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 104.dp),
+        columns = GridCells.Fixed(3),
         contentPadding = PaddingValues(16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -545,12 +547,14 @@ fun SearchBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .fillMaxHeight(.95f)
                 .fillMaxHeight(0.80f)
                 .padding(horizontal = 16.dp),
         ) {
@@ -703,6 +707,7 @@ fun DisplayOptionsBottomSheet(
 ) {
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
     androidx.compose.material3.Surface(
+        modifier = Modifier.widthIn(max = 300.dp),
         color = com.example.ui.home.Panel,
         contentColor = androidx.compose.ui.graphics.Color(0xFFF4F3F8),
         shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
@@ -712,10 +717,10 @@ fun DisplayOptionsBottomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(androidx.compose.foundation.rememberScrollState())
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Text("Display", style = MaterialTheme.typography.headlineMedium)
+            Text("Display", style = MaterialTheme.typography.titleLarge)
 
             Column {
                 Text("How pages look", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -733,7 +738,7 @@ fun DisplayOptionsBottomSheet(
                         ) {
                             val chosen = preferences.readingColorMode == mode
                             androidx.compose.foundation.Canvas(
-                                Modifier.fillMaxWidth().height(70.dp)
+                                Modifier.fillMaxWidth().height(46.dp)
                                     .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).background(paper),
                             ) {
                                 for (i in 1..7) drawRect(ink.copy(alpha = .35f),
@@ -753,7 +758,7 @@ fun DisplayOptionsBottomSheet(
                 Column {
                     ScrollMode.entries.forEach { mode ->
                         Row(
-                            Modifier.fillMaxWidth().clickable { onSetScrollMode(mode) }.testTag("layout_${mode.name.lowercase()}"),
+                            Modifier.fillMaxWidth().height(34.dp).clickable { onSetScrollMode(mode) }.testTag("layout_${mode.name.lowercase()}"),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             androidx.compose.material3.RadioButton(selected = preferences.scrollMode == mode, onClick = { onSetScrollMode(mode) })
@@ -822,7 +827,7 @@ private fun SheetSwitchRow(
             Text(label, style = MaterialTheme.typography.titleSmall)
             Text(caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(modifier = Modifier.scale(.7f), checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 

@@ -5,14 +5,14 @@ import androidx.compose.ui.graphics.Color
 // Reading room Palette — Light
 val PaperBackground = Color(0xFFF6F5FA)
 val PaperSurface = Color(0xFFFFFFFF)
-val PaperSurfaceVariant = Color(0xFFE3E9DF)
-val PaperSurfaceContainer = Color(0xFFECF0E8)
-val PaperSurfaceContainerHigh = Color(0xFFDEE5DA)
+val PaperSurfaceVariant = Color(0xFFE7E4F0)
+val PaperSurfaceContainer = Color(0xFFF1EFF8)
+val PaperSurfaceContainerHigh = Color(0xFFECEAF4)
 
-val InkPrimary = Color(0xFF12211B)
-val InkSecondary = Color(0xFF4C5D54)
-val InkOutline = Color(0xFFBCC8BD)
-val InkOutlineSubtle = Color(0xFFDAE1D7)
+val InkPrimary = Color(0xFF16141F)
+val InkSecondary = Color(0xFF56536A)
+val InkOutline = Color(0xFFC6C2D6)
+val InkOutlineSubtle = Color(0xFFE1DEEA)
 
 val AccentLight = Color(0xFF7B2FF0)
 val AccentContainerLight = Color(0xFFEBDDFF)
@@ -49,7 +49,7 @@ val OchreTertiaryDark = Color(0xFFE2B86A)
 val OchreContainerDark = Color(0xFF423010)
 
 // Reader Optical Canvas Backdrops
-val ReaderCanvasPaper = Color(0xFFDCE2D8)
+val ReaderCanvasPaper = Color(0xFFE4E2EC)
 val ReaderCanvasSepia = Color(0xFFDFD5C0)
 val ReaderCanvasMidnight = Color(0xFF131720)
 val ReaderCanvasOled = Color(0xFF000000)

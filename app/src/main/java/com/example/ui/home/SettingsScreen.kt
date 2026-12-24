@@ -59,195 +59,35 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 96.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        item { HighlightTitle("Settings") }
+        item { Text("Appearance", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         item {
-            HighlightTitle("Settings")
-        }
-
-        // Visual & Optical Mode Section
-        item {
-            SettingsSectionCard(title = "Appearance") {
-                Text(
-                    text = "Theme",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    AppThemeMode.entries.forEach { mode ->
-                        FilterChip(
-                            selected = preferences.appThemeMode == mode,
-                            onClick = { onSetAppThemeMode(mode) },
-                            label = { Text(mode.label) },
-                            modifier = Modifier.testTag("theme_${mode.name.lowercase()}"),
-                        )
-                    }
-                }
-
-                Spacer(Modifier.height(14.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Spacer(Modifier.height(14.dp))
-
-                Text(
-                    text = "Page colour",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    ReadingColorMode.entries.forEach { mode ->
-                        FilterChip(
-                            selected = preferences.readingColorMode == mode,
-                            onClick = { onSetReadingColorMode(mode) },
-                            label = { Text(mode.label) },
-                        )
-                    }
-                }
+            GlassCard {
+                ChoiceLine("Theme", preferences.appThemeMode.label, AppThemeMode.entries, { it.label }, onSetAppThemeMode)
+                ChoiceLine("Page colour", preferences.readingColorMode.shortLabel, ReadingColorMode.entries, { it.label }, onSetReadingColorMode)
             }
         }
-
-        // Reading Physics & Accessibility
+        item { Text("Reading", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         item {
-            SettingsSectionCard(title = "Reading") {
-                Text(
-                    text = "Default Page Layout",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    ScrollMode.entries.forEach { mode ->
-                        FilterChip(
-                            selected = preferences.scrollMode == mode,
-                            onClick = { onSetScrollMode(mode) },
-                            label = { Text(mode.label) },
-                        )
-                    }
-                }
-
-                Spacer(Modifier.height(12.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Spacer(Modifier.height(10.dp))
-
-                ToggleSettingRow(
-                    title = "Auto Margin Crop",
-                    subtitle = "Detects and trims blank borders on academic papers and dense PDFs",
-                    checked = preferences.autoCropMargins,
-                    onCheckedChange = onSetAutoCrop,
-                    testTag = "setting_auto_crop",
-                )
-                ToggleSettingRow(
-                    title = "Keep Screen Awake",
-                    subtitle = "Prevents screen dimming while actively reading",
-                    checked = preferences.keepScreenOn,
-                    onCheckedChange = onSetKeepScreenOn,
-                    testTag = "setting_keep_awake",
-                )
-                ToggleSettingRow(
-                    title = "Volume Key Page Navigation",
-                    subtitle = "Use hardware volume rocker to step forward and backward",
-                    checked = preferences.volumeKeyNavigation,
-                    onCheckedChange = onSetVolumeKeyNav,
-                    testTag = "setting_volume_nav",
-                )
-
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = "Reflow Typography Scale",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = "${(preferences.reflowFontScale * 100).toInt()}%",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-                Slider(
-                    value = preferences.reflowFontScale,
-                    onValueChange = onSetReflowFontScale,
-                    valueRange = 0.85f..1.80f,
-                )
+            GlassCard {
+                ToggleLine("Trim margins", preferences.autoCropMargins, onSetAutoCrop)
+                ToggleLine("Keep screen awake", preferences.keepScreenOn, onSetKeepScreenOn)
+                ToggleLine("Volume keys turn pages", preferences.volumeKeyNavigation, onSetVolumeKeyNav)
+                ChoiceLine("Layout", preferences.scrollMode.label, ScrollMode.entries, { it.label }, onSetScrollMode)
+                SettingLine("Text view size", {}) { Text("${(preferences.reflowFontScale * 100).toInt()}%") }
+                androidx.compose.material3.Slider(value = preferences.reflowFontScale, onValueChange = onSetReflowFontScale, valueRange = 0.85f..1.80f)
             }
         }
-
-        // Engine Performance & Cache
+        item { Text("Performance and storage", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         item {
-            SettingsSectionCard(title = "Performance and storage") {
-                Text(
-                    text = "Hardware Scaling Tier",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    HardwareTierPreference.entries.forEach { tier ->
-                        FilterChip(
-                            selected = preferences.hardwareTierOverride == tier,
-                            onClick = { onSetHardwareTierOverride(tier) },
-                            label = { Text(tier.label) },
-                        )
-                    }
-                }
-
-                Spacer(Modifier.height(10.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Spacer(Modifier.height(10.dp))
-
-                ToggleSettingRow(
-                    title = "Live Telemetry HUD in Reader",
-                    subtitle = "Overlay real-time render latency (ms) and LRU cache MB while reading",
-                    checked = preferences.showTelemetryHud,
-                    onCheckedChange = onSetShowTelemetryHud,
-                    testTag = "setting_telemetry_hud",
-                )
-
-                Spacer(Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Disk Thumbnail & Export Cache",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                            text = "$diskCacheKb KB currently stored on device",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    OutlinedButton(
-                        onClick = onClearCaches,
-                        modifier = Modifier.testTag("clear_cache_button"),
-                    ) {
-                        Icon(Icons.Default.CleaningServices, contentDescription = null)
-                        Spacer(Modifier.width(6.dp))
-                        Text("Clear")
-                    }
-                }
+            GlassCard {
+                ToggleLine("Performance readout", preferences.showTelemetryHud, onSetShowTelemetryHud)
+                ChoiceLine("Memory use", preferences.hardwareTierOverride.label.substringBefore(" ("), HardwareTierPreference.entries, { it.label }, onSetHardwareTierOverride)
+                SettingLine("Clear cache", onClearCaches) { Text("$diskCacheKb KB  ›", color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }
     }

@@ -2,6 +2,10 @@
 
 package com.example.ui.reader
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Check
 import android.app.Activity
 import android.content.Intent
 import android.view.WindowManager
@@ -141,6 +145,7 @@ fun ReaderScreen(
 
     var showNavSheet by remember { mutableStateOf(false) }
     var showSearchSheet by remember { mutableStateOf(false) }
+    var showFind by remember { mutableStateOf(false) }
     var showDisplaySheet by remember { mutableStateOf(false) }
     var showInspectorSheet by remember { mutableStateOf(false) }
     var showJumpDialog by remember { mutableStateOf(false) }
@@ -240,26 +245,14 @@ fun ReaderScreen(
 
             is ReaderLoadState.Locked -> {
                 var password by remember { mutableStateOf("") }
-                Column(
-                    modifier = Modifier.align(Alignment.Center).padding(28.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                com.example.ui.home.CentreCard(
+                    if (load.wrongPassword) "Wrong password, try again" else "This PDF is locked",
+                    "Unlock", { viewModel.unlock(password) }, onCloseReader,
                 ) {
-                    Text(
-                        if (load.wrongPassword) "That password didn’t work. Try again." else "This PDF needs a password.",
-                        color = MaterialTheme.colorScheme.onBackground,
-                    )
                     androidx.compose.material3.OutlinedTextField(
-                        value = password,
-                        onValueChange = { password = it },
-                        label = { Text("Password") },
-                        singleLine = true,
+                        password, { password = it }, singleLine = true,
                         visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
                     )
-                    androidx.compose.material3.Button(
-                        onClick = { viewModel.unlock(password) },
-                        enabled = password.isNotEmpty(),
-                    ) { Text("Open PDF") }
                 }
             }
             is ReaderLoadState.Error -> {
@@ -809,9 +802,9 @@ fun ReaderScreen(
                     modifier = Modifier.align(Alignment.BottomCenter),
                 ) {
                     Surface(
-                        color = MaterialTheme.colorScheme.surface,
+                        color = Color.Transparent,
                         contentColor = MaterialTheme.colorScheme.onSurface,
-                        shadowElevation = 12.dp,
+                        shadowElevation = 0.dp,
                         shape = RoundedCornerShape(28.dp),
                         modifier = Modifier
                             .navigationBarsPadding()
@@ -822,170 +815,33 @@ fun ReaderScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                                .padding(0.dp),
                         ) {
                             // Expandable Annotation Toolbar Strip
-                            AnimatedVisibility(visible = showAnnotateStrip || uiState.activeTool != ActiveAnnotationTool.NONE) {
-                                Column {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        AnnotationToolChip(
-                                            label = "Highlight",
-                                            icon = Icons.Default.BorderColor,
-                                            selected = uiState.activeTool == ActiveAnnotationTool.HIGHLIGHT,
-                                            onClick = { viewModel.selectAnnotationTool(ActiveAnnotationTool.HIGHLIGHT) },
-                                        )
-                                        AnnotationToolChip(
-                                            label = "Underline",
-                                            icon = Icons.Default.FormatUnderlined,
-                                            selected = uiState.activeTool == ActiveAnnotationTool.UNDERLINE,
-                                            onClick = { viewModel.selectAnnotationTool(ActiveAnnotationTool.UNDERLINE) },
-                                        )
-                                        AnnotationToolChip(
-                                            label = "Ink",
-                                            icon = Icons.Default.Draw,
-                                            selected = uiState.activeTool == ActiveAnnotationTool.INK,
-                                            onClick = { viewModel.selectAnnotationTool(ActiveAnnotationTool.INK) },
-                                        )
-                                        AnnotationToolChip(
-                                            label = "Note",
-                                            icon = Icons.Default.StickyNote2,
-                                            selected = uiState.activeTool == ActiveAnnotationTool.STICKY_NOTE,
-                                            onClick = { viewModel.selectAnnotationTool(ActiveAnnotationTool.STICKY_NOTE) },
-                                        )
-                                        IconButton(onClick = { viewModel.undoLastAnnotationOnCurrentPage() }) {
-                                            Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = "Undo annotation")
-                                        }
-                                    }
-                                    Spacer(Modifier.height(8.dp))
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                            ANNOTATION_PALETTE.forEach { argb ->
-                                                val selected = uiState.selectedInkColorArgb == argb
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(28.dp)
-                                                        .clip(CircleShape)
-                                                        .background(Color(argb.toInt()))
-                                                        .border(
-                                                            width = if (selected) 2.5.dp else 1.dp,
-                                                            color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
-                                                            shape = CircleShape,
-                                                        )
-                                                        .clickable { viewModel.setSelectedInkColor(argb) },
-                                                )
-                                            }
-                                        }
-                                        TextButton(
-                                            onClick = {
-                                                viewModel.selectAnnotationTool(ActiveAnnotationTool.NONE)
-                                                showAnnotateStrip = false
-                                            },
-                                        ) {
-                                            Text("Done")
-                                        }
-                                    }
-                                    Spacer(Modifier.height(6.dp))
-                                }
-                            }
-
-                            // Precision Page Scrubber Row
-                            if (session.pageCount > 1) {
-                                var scrub by remember { mutableStateOf<Float?>(null) }
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Surface(
-                                        onClick = { showJumpDialog = true },
-                                        shape = RoundedCornerShape(8.dp),
-                                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                        modifier = Modifier.testTag("reader_page_counter"),
-                                    ) {
-                                        Text(
-                                            text = "${(scrub?.roundToInt() ?: uiState.currentPageIndex) + 1} of ${session.pageCount}",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                        )
-                                    }
-                                    Spacer(Modifier.width(10.dp))
-                                    Slider(
-                                        value = scrub ?: uiState.currentPageIndex.toFloat(),
-                                        thumb = { Box(Modifier.size(18.dp).background(MaterialTheme.colorScheme.primary, androidx.compose.foundation.shape.CircleShape)) },
-                                        track = {
-                                            val done = ((scrub ?: uiState.currentPageIndex.toFloat()) / (session.pageCount - 1).coerceAtLeast(1)).coerceIn(0f, 1f)
-                                            Box(Modifier.fillMaxWidth().height(4.dp).background(MaterialTheme.colorScheme.outline, androidx.compose.foundation.shape.CircleShape)) {
-                                                Box(Modifier.fillMaxWidth(done).height(4.dp).background(MaterialTheme.colorScheme.primary, androidx.compose.foundation.shape.CircleShape))
-                                            }
-                                        },
-                                        onValueChange = { scrub = it },
-                                        onValueChangeFinished = {
-                                            scrub?.let { viewModel.jumpToPage(it.roundToInt(), recordHistory = true) }
-                                            scrub = null
-                                        },
-                                        valueRange = 0f..(session.pageCount - 1).coerceAtLeast(1).toFloat(),
-                                        colors = SliderDefaults.colors(
-                                            thumbColor = MaterialTheme.colorScheme.primary,
-                                            activeTrackColor = MaterialTheme.colorScheme.primary,
-                                        ),
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .testTag("reader_page_scrubber"),
-                                    )
-                                }
-                            }
-
-                            // Primary Bottom Actions Row
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceAround,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                BottomToolAction(
-                                    icon = Icons.AutoMirrored.Filled.FormatListBulleted,
-                                    label = "Contents",
-                                    active = false,
-                                    testTag = "reader_contents_button",
-                                    onClick = { showNavSheet = true },
-                                )
-                                BottomToolAction(
-                                    icon = Icons.Default.Draw,
-                                    label = "Mark",
-                                    active = showAnnotateStrip || uiState.activeTool != ActiveAnnotationTool.NONE,
-                                    testTag = "reader_annotate_button",
-                                    onClick = {
-                                        val next = !showAnnotateStrip
-                                        showAnnotateStrip = next
-                                        if (next && uiState.activeTool == ActiveAnnotationTool.NONE) {
-                                            viewModel.selectAnnotationTool(ActiveAnnotationTool.HIGHLIGHT)
-                                        } else if (!next) {
-                                            viewModel.selectAnnotationTool(ActiveAnnotationTool.NONE)
-                                        }
-                                    },
-                                )
-                                BottomToolAction(
-                                    icon = Icons.Default.Tune,
-                                    label = "Type",
-                                    active = false,
-                                    testTag = "reader_display_button",
-                                    onClick = { showDisplaySheet = true },
-                                )
-                                Box(
-                                    modifier = Modifier.size(56.dp).clip(CircleShape).background(com.example.ui.home.Pink)
-                                        .clickable { showSearchSheet = true }.testTag("reader_search_button"),
-                                    contentAlignment = Alignment.Center,
-                                ) { Icon(Icons.Default.Search, "Search", tint = Color.White) }
-                            }
+                            val marking = showAnnotateStrip || uiState.activeTool != ActiveAnnotationTool.NONE
+                            SplitDock(
+                                viewModel, session.pageCount, marking,
+                                onContents = { showNavSheet = true },
+                                onMark = { showAnnotateStrip = true; viewModel.selectAnnotationTool(ActiveAnnotationTool.HIGHLIGHT) },
+                                onType = { showDisplaySheet = true },
+                                onRound = {
+                                    if (marking) {
+                                        showAnnotateStrip = false
+                                        viewModel.selectAnnotationTool(ActiveAnnotationTool.NONE)
+                                    } else showFind = true
+                                },
+                            )
                         }
                     }
+                }
+
+                if (showFind) {
+                    FindBar(
+                        viewModel,
+                        onAll = { showSearchSheet = true },
+                        onClose = { showFind = false; viewModel.clearSearch() },
+                        modifier = Modifier.align(Alignment.TopCenter),
+                    )
                 }
 
                 // Bottom Sheets
@@ -1217,37 +1073,118 @@ private fun StickyNoteDialog(
     onDelete: () -> Unit,
 ) {
     var text by remember { mutableStateOf(initialText) }
+    com.example.ui.home.CentreCard(title, "Save", { onSave(text) }, onDismiss) {
+        androidx.compose.material3.OutlinedTextField(text, { text = it }, minLines = 3)
+        if (showDelete) androidx.compose.material3.TextButton(onDelete) { Text("Delete note") }
+    }
+}
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title, style = MaterialTheme.typography.titleLarge) },
-        text = {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it },
-                placeholder = { Text("Write your margin annotation…") },
-                minLines = 3,
-                maxLines = 6,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        },
-        confirmButton = {
-            Button(
-                enabled = text.isNotBlank(),
-                onClick = { onSave(text) },
-            ) {
-                Text("Save")
-            }
-        },
-        dismissButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (showDelete) {
-                    OutlinedButton(onClick = onDelete) {
-                        Icon(Icons.Default.DeleteOutline, contentDescription = null, modifier = Modifier.size(16.dp))
-                    }
+@Composable
+private fun SplitDock(
+    viewModel: ReaderViewModel, pageCount: Int, marking: Boolean,
+    onContents: () -> Unit, onMark: () -> Unit, onType: () -> Unit, onRound: () -> Unit,
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val panel = com.example.ui.home.Panel
+    val pill = RoundedCornerShape(40.dp)
+    var scrub by remember { mutableStateOf<Float?>(null) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (marking) {
+            Row(Modifier.clip(pill).background(panel).padding(horizontal = 14.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                ANNOTATION_PALETTE.forEach { argb ->
+                    Box(Modifier.size(26.dp).clip(CircleShape).background(Color(argb.toInt()))
+                        .border(if (uiState.selectedInkColorArgb == argb) 3.dp else 1.dp, Color.White, CircleShape)
+                        .clickable { viewModel.setSelectedInkColor(argb) })
                 }
-                TextButton(onClick = onDismiss) { Text("Cancel") }
             }
-        },
-    )
+        }
+        if (pageCount > 1) {
+            Row(Modifier.fillMaxWidth().clip(pill).background(panel).padding(horizontal = 16.dp).height(40.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("${(scrub?.roundToInt() ?: uiState.currentPageIndex) + 1} / $pageCount", fontSize = 12.sp,
+                    color = Color.White, modifier = Modifier.testTag("reader_page_counter"))
+                Spacer(Modifier.width(12.dp))
+                Slider(
+                    value = scrub ?: uiState.currentPageIndex.toFloat(),
+                    onValueChange = { scrub = it },
+                    onValueChangeFinished = {
+                        scrub?.let { viewModel.jumpToPage(it.roundToInt(), recordHistory = true) }
+                        scrub = null
+                    },
+                    valueRange = 0f..(pageCount - 1).toFloat(),
+                    modifier = Modifier.weight(1f).testTag("reader_page_scrubber"),
+                )
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).height(64.dp).clip(pill).background(panel),
+                horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                if (marking) {
+                    listOf(
+                        ActiveAnnotationTool.HIGHLIGHT to Icons.Default.BorderColor,
+                        ActiveAnnotationTool.UNDERLINE to Icons.Default.FormatUnderlined,
+                        ActiveAnnotationTool.INK to Icons.Default.Draw,
+                        ActiveAnnotationTool.STICKY_NOTE to Icons.Default.StickyNote2,
+                    ).forEach { (tool, icon) ->
+                        val tint = if (uiState.activeTool == tool) com.example.ui.home.Pink else Color.White
+                        Column(Modifier.clickable { viewModel.selectAnnotationTool(tool) },
+                            horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(icon, null, Modifier.size(21.dp), tint)
+                            Text(tool.label, fontSize = 9.sp, color = tint)
+                        }
+                    }
+                    IconButton(onClick = { viewModel.undoLastAnnotationOnCurrentPage() }, modifier = Modifier.size(36.dp)) {
+                        Icon(Icons.AutoMirrored.Filled.Undo, "Undo", tint = Color.White)
+                    }
+                } else {
+                    BottomToolAction(Icons.AutoMirrored.Filled.FormatListBulleted, "Contents", false, "reader_contents_button", onContents)
+                    BottomToolAction(Icons.Default.Draw, "Mark", false, "reader_annotate_button", onMark)
+                    BottomToolAction(Icons.Default.Tune, "Type", false, "reader_display_button", onType)
+                }
+            }
+            Box(Modifier.size(64.dp).clip(CircleShape).background(com.example.ui.home.Pink)
+                .clickable(onClick = onRound).testTag("reader_search_button"), contentAlignment = Alignment.Center) {
+                Icon(if (marking) Icons.Default.Check else Icons.Default.Search,
+                    if (marking) "Done" else "Search", tint = Color.White)
+            }
+        }
+    }
+}
+
+@Composable
+private fun FindBar(viewModel: ReaderViewModel, onAll: () -> Unit, onClose: () -> Unit, modifier: Modifier) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val total = uiState.searchProgress?.hits?.size ?: 0
+    val current = if (total == 0) 0 else uiState.activeSearchHitIndex.coerceAtLeast(0) + 1
+    Row(
+        modifier.statusBarsPadding().padding(10.dp).fillMaxWidth()
+            .clip(RoundedCornerShape(40.dp)).background(com.example.ui.home.Panel),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        androidx.compose.material3.TextField(
+            value = uiState.searchQuery,
+            onValueChange = { viewModel.updateSearchQuery(it) },
+            placeholder = { Text("Find in PDF") },
+            singleLine = true,
+            colors = androidx.compose.material3.TextFieldDefaults.colors(
+                focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
+                focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+                focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+            ),
+            modifier = Modifier.weight(1f),
+        )
+        Text("$current of $total", color = com.example.ui.home.Pink, fontSize = 13.sp,
+            modifier = Modifier.clickable(onClick = onAll).padding(6.dp).testTag("find_count"))
+        IconButton(onClick = { viewModel.stepSearchHit(-1) }, modifier = Modifier.size(40.dp)) {
+            Icon(Icons.Default.KeyboardArrowUp, "Previous match", tint = Color.White)
+        }
+        IconButton(onClick = { viewModel.stepSearchHit(1) }, modifier = Modifier.size(40.dp)) {
+            Icon(Icons.Default.KeyboardArrowDown, "Next match", tint = Color.White)
+        }
+        IconButton(onClick = onClose, modifier = Modifier.size(40.dp)) {
+            Icon(Icons.Default.Close, "Close search", tint = Color.White)
+        }
+    }
 }
