@@ -9,7 +9,7 @@ snap() { sleep 5; adb exec-out screencap -p > "shots/$1.png"; }
 tap() { adb shell input tap "$1" "$2"; }
 adb shell monkey -p $P -c android.intent.category.LAUNCHER 1
 sleep 12; snap 1-home
-tap 294 1440; snap 2-library
-tap 467 1440; snap 3-settings
-tap 122 1440; sleep 2; tap 300 600; sleep 5; snap 4-reader
-tap 444 1430; snap 5-display
+tap 294 1510; snap 2-library
+tap 467 1510; snap 3-settings
+tap 122 1510; sleep 2; tap 300 600; sleep 5; snap 4-reader
+tap 452 1506; snap 5-display
