@@ -43,7 +43,7 @@ fun DocArt(title: String, modifier: Modifier) {
     val h = title.hashCode() and 0x7fffffff
     Canvas(modifier.clipToBounds()) {
         val (a, b) = ArtColors[h % 4]
-        drawRect(Brush.linearGradient(listOf(Color(a).underWhite(3f), Color(b).underWhite(3f)), Offset.Zero, Offset(size.width, size.height)))
+        drawRect(Brush.linearGradient(listOf(Color(a), Color(b)), Offset.Zero, Offset(size.width, size.height)))
         val u = size.maxDimension / 100f
         when ((h / 4) % 4) {
             0 -> for (k in 1..170) {
