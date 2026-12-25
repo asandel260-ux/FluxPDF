@@ -173,7 +173,7 @@ fun LibraryScreen(
                         Spacer(Modifier.height(180.dp))
                         Column(Modifier.clickable { onOpenDocument(hero.id) }, Arrangement.spacedBy(8.dp)) {
                             Text(if (hero.lastPageIndex > 0) "Continue reading" else "Start reading", color = soft)
-                            Text(displayTitle(hero.title), color = Color.White, fontSize = 36.sp, lineHeight = 40.sp,
+                            Text(displayTitle(hero.title), color = Color.White, fontSize = 30.sp, lineHeight = 36.sp,
                                 fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 SlimBar(hero.progressFraction, Modifier.weight(1f))
