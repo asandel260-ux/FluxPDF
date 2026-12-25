@@ -144,13 +144,13 @@ fun LibraryScreen(
     Box(modifier.fillMaxSize().background(Night)) {
         if (hero != null) {
             DocArt(hero.title, Modifier.fillMaxSize())
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(.3f to Color.Transparent, 1f to Night.copy(alpha = .8f))))
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(.2f to Color.Transparent, .72f to Night)))
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = if (hero == null) 110.dp else 0.dp)) {
             item {
                 Column(Modifier.statusBarsPadding().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                        Text(if (listOnly) "Library" else "FluxPDF", color = Color.White, fontWeight = FontWeight.Bold,
+                        Text(if (listOnly) "Library" else "FluxPDF", color = Color.White, fontWeight = if (listOnly) FontWeight.Bold else FontWeight.Normal,
                             fontSize = if (listOnly) 30.sp else 19.sp)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (listOnly) TextButton({ newFor = null; newName = "" }) { Text("New category", color = Pink) }
@@ -173,10 +173,10 @@ fun LibraryScreen(
                         Spacer(Modifier.height(180.dp))
                         Column(Modifier.clickable { onOpenDocument(hero.id) }, Arrangement.spacedBy(8.dp)) {
                             Text(if (hero.lastPageIndex > 0) "Continue reading" else "Start reading", color = soft)
-                            Text(displayTitle(hero.title), color = Color.White, fontSize = 30.sp, lineHeight = 36.sp,
-                                fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(displayTitle(hero.title), color = Color.White, fontSize = 36.sp, lineHeight = 40.sp,
+                                fontWeight = FontWeight.Normal, maxLines = 3, overflow = TextOverflow.Ellipsis)
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                SlimBar(hero.progressFraction, Modifier.weight(1f))
+                                LinearProgressIndicator(progress = { hero.progressFraction }, modifier = Modifier.weight(1f), color = Pink, trackColor = Color.White.copy(alpha = .25f))
                                 Text("p. ${hero.lastPageIndex + 1}", color = soft, fontSize = 12.sp)
                             }
                         }
@@ -196,31 +196,9 @@ fun LibraryScreen(
                     }
                 }
             } else {
-                if (hero != null) {
-                    item {
-                        Box(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
-                                .background(Color(0x9914121F)).padding(top = 12.dp, bottom = 6.dp),
-                            Alignment.Center,
-                        ) { Box(Modifier.size(36.dp, 4.dp).background(soft)) }
-                    }
-                }
-                if (hero != null && docs.size == 1) {
-                    item {
-                        Box(Modifier.fillMaxWidth().background(Color(0x9914121F)).padding(horizontal = 10.dp, vertical = 5.dp)) {
-                            Text(
-                                "+  Add another PDF", color = Color.White,
-                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
-                                    .background(Color.White.copy(alpha = .09f))
-                                    .clickable(onClick = onImportPdfClick).padding(20.dp),
-                            )
-                        }
-                    }
-                }
                 items(docs.filter { it.id != hero?.id }, key = { it.id }) { doc ->
                     Row(
-                        Modifier.background(if (hero != null) Color(0x9914121F) else Color.Transparent)
-                            .padding(horizontal = 10.dp, vertical = 5.dp).fillMaxWidth()
+                        Modifier.padding(horizontal = 10.dp, vertical = 5.dp).fillMaxWidth()
                             .clip(RoundedCornerShape(22.dp)).background(Color.White.copy(alpha = .09f))
                             .combinedClickable(onClick = { onOpenDocument(doc.id) }, onLongClick = { menuFor = doc })
                             .padding(9.dp),
@@ -234,9 +212,6 @@ fun LibraryScreen(
                             Text("${doc.pageCount} pages", color = soft, fontSize = 12.sp)
                         }
                     }
-                }
-                if (hero != null) {
-                    item { Box(Modifier.fillMaxWidth().fillParentMaxHeight(.45f).background(Color(0x9914121F))) }
                 }
             }
         }

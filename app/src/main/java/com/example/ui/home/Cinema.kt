@@ -44,12 +44,12 @@ fun DocArt(title: String, modifier: Modifier) {
     Canvas(modifier.clipToBounds()) {
         val (a, b) = ArtColors[h % 4]
         drawRect(Brush.linearGradient(listOf(Color(a).underWhite(3f), Color(b).underWhite(3f)), Offset.Zero, Offset(size.width, size.height)))
-        val u = if (size.height > 900f) size.width / 100f else size.maxDimension / 100f
+        val u = size.maxDimension / 100f
         when ((h / 4) % 4) {
-            0 -> for (k in 1..if (size.height > 900f) 520 else 170) {
+            0 -> for (k in 1..170) {
                 val t = k * 2.39996f
                 val d = 4.2f * sqrt(k.toFloat()) * u
-                drawCircle(Color.White.copy(alpha = (1f - k / 620f)), (.5f + (k % 170) / 190f) * u * .7f,
+                drawCircle(Color.White.copy(alpha = 1f - k / 200f), (.5f + k / 190f) * u * .7f,
                     Offset(size.width * .62f + d * cos(t), size.height * .36f + d * sin(t)))
             }
             1 -> for (k in 0..10) {
@@ -66,8 +66,8 @@ fun DocArt(title: String, modifier: Modifier) {
                 Offset(size.width * .75f - k * 2 * u, size.height * .22f + k * 3 * u), style = Stroke(1.6f * u))
             else -> rotate(24f) {
                 for (k in 0..6) drawRoundRect(Color.White.copy(alpha = .08f + k * .06f),
-                    Offset((k * 18 - 10) * u, size.height * .25f - k * 8 * u),
-                    Size(9 * u, size.height), CornerRadius(4 * u))
+                    Offset((k * 12 - 10) * u, size.height * .55f - k * 6 * u),
+                    Size(7 * u, size.height), CornerRadius(4 * u))
             }
         }
     }
