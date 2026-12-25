@@ -707,24 +707,7 @@ fun ReaderScreen(
                                         )
                                     }
                                 }
-                                IconButton(
-                                    onClick = { viewModel.toggleCurrentPageBookmark() },
-                                    modifier = Modifier.testTag("reader_bookmark_button"),
-                                ) {
-                                    Icon(
-                                        imageVector = if (uiState.isCurrentPageBookmarked) {
-                                            Icons.Default.Bookmark
-                                        } else {
-                                            Icons.Default.BookmarkBorder
-                                        },
-                                        contentDescription = "Bookmark current page",
-                                        tint = if (uiState.isCurrentPageBookmarked) {
-                                            MaterialTheme.colorScheme.primary
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurface
-                                        },
-                                    )
-                                }
+                                Text("${uiState.currentPageIndex + 1} / ${session.pageCount}", fontSize = 13.sp, modifier = Modifier.testTag("reader_page_counter"))
                                 var more by remember { mutableStateOf(false) }
                                 Box {
                                     IconButton(onClick = { more = true }, modifier = Modifier.testTag("reader_more_button")) {
@@ -732,6 +715,7 @@ fun ReaderScreen(
                                     }
                                     androidx.compose.material3.DropdownMenu(more, { more = false }) {
                                         listOf<Pair<String, () -> Unit>>(
+                                            "Bookmark this page" to { viewModel.toggleCurrentPageBookmark() },
                                             "Share" to { viewModel.shareOriginalPdf() },
                                             "Text view" to { viewModel.toggleReflowMode() },
                                             "Document info" to { showInspectorSheet = true },
@@ -1047,21 +1031,6 @@ private fun SplitDock(
                     Box(Modifier.size(26.dp).clip(CircleShape).background(Color(argb.toInt()))
                         .border(if (uiState.selectedInkColorArgb == argb) 3.dp else 1.dp, Color.White, CircleShape)
                         .clickable { viewModel.setSelectedInkColor(argb) })
-                }
-            }
-        }
-        if (pageCount > 1 && !marking) {
-            Row(Modifier.fillMaxWidth().clip(pill).background(panel).padding(horizontal = 16.dp).height(40.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Text("${(scrub?.roundToInt() ?: uiState.currentPageIndex) + 1} / $pageCount", fontSize = 12.sp,
-                    color = Color.White, modifier = Modifier.testTag("reader_page_counter"))
-                Spacer(Modifier.width(12.dp))
-                com.example.ui.home.SlimSlider(
-                    scrub ?: uiState.currentPageIndex.toFloat(), { scrub = it }, 0f..(pageCount - 1).toFloat(),
-                    Modifier.weight(1f).testTag("reader_page_scrubber"),
-                ) {
-                    scrub?.let { viewModel.jumpToPage(it.roundToInt(), recordHistory = true) }
-                    scrub = null
                 }
             }
         }

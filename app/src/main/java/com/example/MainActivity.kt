@@ -242,7 +242,7 @@ private fun FluxPdfRootApp(
                     Row(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(bottom = innerPadding.calculateBottomPadding())
+                            .padding(bottom = if (currentTab == HomeTab.SETTINGS) innerPadding.calculateBottomPadding() else 0.dp)
                                 .then(if (currentTab == HomeTab.SETTINGS) Modifier.statusBarsPadding() else Modifier),
                     ) {
                         if (useNavRail) {
